@@ -1,18 +1,51 @@
 {
+  "festivalStalls": {
+    "ramadan": "ramadan_visit",
+    "hari_raya": "hari_raya_visit",
+    "deepavali": "deepavali_visit",
+    "cny": "cny_visit",
+    "pasar_malam": "pasar_malam_visit"
+  },
+  "stalls": [
+    {
+      "id": "apam",
+      "name": "Apam Balik",
+      "color": "#247360",
+      "activityId": "apam"
+    },
+    {
+      "id": "murtabak",
+      "name": "Murtabak",
+      "color": "#932f45",
+      "activityId": "murtabak"
+    },
+    {
+      "id": "balang",
+      "name": "Air Balang",
+      "color": "#226479",
+      "activityId": "balang"
+    }
+  ],
   "homeTiers": [
     {
       "tier": 1,
+      "weekly": {"rent": 100, "tnb": 20, "wifi": 20},
       "id": "bilik_sewa",
+      "fixtures": [
+        {"zone":"kitchen","label":"Dapur · Free meal","activity":"pantry","position":[-1.0,-4.0]},
+        {"zone":"bath","label":"Bilik air · Mandi","activity":"freshen","position":[1.5,-3.5]}
+      ],
       "name": "Bilik Sewa",
       "subtitle": "Cozy Rented Taman Room",
       "upgradeCost": 0,
       "gridWidth": 4,
       "gridDepth": 4,
       "energyRecoveryBonus": 1.0,
-      "description": "Cream plastered room with ceiling fan, ceramic tiles, and metal window grille—every Klang Valley dream starts here."
+      "description": "A parquet studio with a shared tiled kitchen, wet room and breezy grille windows."
     },
     {
       "tier": 2,
+      "weekly": {"rent": 160, "tnb": 30, "wifi": 20},
       "id": "rumah_kampung",
       "name": "Rumah Kampung",
       "subtitle": "Timber Stilt House & Serambi",
@@ -24,6 +57,7 @@
     },
     {
       "tier": 3,
+      "weekly": {"rent": 240, "tnb": 40, "wifi": 20},
       "id": "rumah_teres",
       "name": "Rumah Teres",
       "subtitle": "2-Storey Klang Valley Link House",
@@ -35,6 +69,7 @@
     },
     {
       "tier": 4,
+      "weekly": {"rent": 340, "tnb": 50, "wifi": 20},
       "id": "modern_condo",
       "name": "Modern Condo",
       "subtitle": "Minimalist Wood Interior & Balcony",
@@ -46,6 +81,7 @@
     }
   ],
   "items": [
+    {"id":"rotan_settee","name":"Rotan Settee","category":"decor","cost":110,"minTier":1,"size":[2,1],"meshType":"sofa","palette":{"primary":"#c17b47","secondary":"#824228","accent":"#285c58"},"interaction":{"label":"Relax on the settee","durationMin":25,"pose":"sit","effects":{"needs":{"energy":14,"social":6}}}},
     {
       "id": "single_bed",
       "name": "Tilam & Wooden Bed",
@@ -195,6 +231,29 @@
         "durationMin": 45,
         "effects": { "needs": { "energy": 28, "social": 12 } }
       }
-    }
+    },
+    {"id": "aircond", "name": "Inverter Aircond", "category": "decor", "cost": 260, "minTier": 2, "size": [1, 1], "meshType": "cooler", "palette": {"primary": "#E6E6D9", "secondary": "#252F39", "accent": "#DDA550"}, "interaction": {"label": "Cool the room", "durationMin": 30, "pose": "work", "effects": {"needs": {"energy": 18}}}},
+    {"id": "teh_tarik", "name": "Teh Tarik Rack", "category": "decor", "cost": 120, "minTier": 1, "size": [1, 1], "meshType": "rack", "palette": {"primary": "#B1774D", "secondary": "#2E725F", "accent": "#81BA94"}, "interaction": {"label": "Pull a frothy tea", "durationMin": 30, "pose": "work", "effects": {"needs": {"social": 18}}}},
+    {"id": "air_fryer", "name": "Air Fryer", "category": "kitchen", "cost": 190, "minTier": 1, "size": [1, 1], "meshType": "fryer", "palette": {"primary": "#252F39", "secondary": "#35425C", "accent": "#E4D7B6"}, "interaction": {"label": "Crisp curry puffs", "durationMin": 30, "pose": "eat", "effects": {"needs": {"hunger": 32}, "ringgit": -4, "skillXp": {"cooking": 10}}}},
+    {"id": "sejadah", "name": "Woven Sejadah", "category": "decor", "cost": 60, "minTier": 1, "size": [1, 2], "meshType": "mat", "palette": {"primary": "#2E725F", "secondary": "#9D543D", "accent": "#DDA550"}, "interaction": {"label": "Take a quiet moment", "durationMin": 30, "pose": "sit", "effects": {"needs": {"energy": 18}}}},
+    {"id": "gaming_chair", "name": "Gaming Chair", "category": "decor", "cost": 280, "minTier": 2, "size": [1, 1], "meshType": "chair", "palette": {"primary": "#35425C", "secondary": "#B64447", "accent": "#81BA94"}, "interaction": {"label": "Play a co-op round", "durationMin": 30, "pose": "sit", "effects": {"needs": {"social": 18}}}},
+    {"id": "bistro", "name": "Balcony Bistro Set", "category": "decor", "cost": 450, "minTier": 3, "size": [2, 2], "meshType": "bistro", "palette": {"primary": "#9D543D", "secondary": "#845C38", "accent": "#E4D7B6"}, "interaction": {"label": "Host brunch", "durationMin": 30, "pose": "sit", "effects": {"needs": {"social": 18}}}},
+    {"id": "batik", "name": "Batik Floor Cushion", "category": "decor", "cost": 70, "minTier": 1, "size": [1, 2], "meshType": "mat", "palette": {"primary": "#B64447", "secondary": "#E6E6D9", "accent": "#DDA550"}, "interaction": {"label": "Rest your feet", "durationMin": 30, "pose": "sit", "effects": {"needs": {"energy": 18}}}},
+    {"id": "kuih", "name": "Kuih Display Rack", "category": "decor", "cost": 140, "minTier": 2, "size": [1, 1], "meshType": "rack", "palette": {"primary": "#845C38", "secondary": "#B1774D", "accent": "#81BA94"}, "interaction": {"label": "Share kuih lapis", "durationMin": 30, "pose": "work", "effects": {"needs": {"social": 18}}}},
+    {"id": "laundry", "name": "Front Load Washer", "category": "decor", "cost": 490, "minTier": 2, "size": [1, 1], "meshType": "washer", "palette": {"primary": "#E6E6D9", "secondary": "#252F39", "accent": "#E4D7B6"}, "interaction": {"label": "Wash work clothes", "durationMin": 30, "pose": "work", "effects": {"needs": {"hygiene": 18}}}},
+    {"id": "water", "name": "Water Filter Stand", "category": "decor", "cost": 230, "minTier": 2, "size": [1, 1], "meshType": "cooler", "palette": {"primary": "#B1774D", "secondary": "#2E725F", "accent": "#DDA550"}, "interaction": {"label": "Refill water bottle", "durationMin": 30, "pose": "work", "effects": {"needs": {"energy": 18}}}},
+    {"id": "pandan", "name": "Pandan Planter", "category": "decor", "cost": 50, "minTier": 1, "size": [1, 1], "meshType": "plant", "palette": {"primary": "#252F39", "secondary": "#35425C", "accent": "#81BA94"}, "interaction": {"label": "Tend fragrant leaves", "durationMin": 30, "pose": "work", "effects": {"needs": {"energy": 18}}}},
+    {"id": "orchid", "name": "Orchid Pot", "category": "decor", "cost": 90, "minTier": 2, "size": [1, 1], "meshType": "plant", "palette": {"primary": "#2E725F", "secondary": "#9D543D", "accent": "#E4D7B6"}, "interaction": {"label": "Arrange flowers", "durationMin": 30, "pose": "work", "effects": {"needs": {"social": 18}}}},
+    {"id": "books", "name": "Bahasa Bookcase", "category": "decor", "cost": 170, "minTier": 1, "size": [1, 1], "meshType": "rack", "palette": {"primary": "#35425C", "secondary": "#B64447", "accent": "#DDA550"}, "interaction": {"label": "Read a novel", "durationMin": 30, "pose": "work", "effects": {"needs": {"energy": 18}}}},
+    {"id": "stool", "name": "Mamak Plastic Chair", "category": "decor", "cost": 40, "minTier": 1, "size": [1, 1], "meshType": "chair", "palette": {"primary": "#9D543D", "secondary": "#845C38", "accent": "#81BA94"}, "interaction": {"label": "Watch the rain", "durationMin": 30, "pose": "sit", "effects": {"needs": {"energy": 18}}}},
+    {"id": "induction", "name": "Induction Hob", "category": "kitchen", "cost": 270, "minTier": 2, "size": [1, 1], "meshType": "fryer", "palette": {"primary": "#B64447", "secondary": "#E6E6D9", "accent": "#E4D7B6"}, "interaction": {"label": "Fry mee goreng", "durationMin": 30, "pose": "eat", "effects": {"needs": {"hunger": 32}, "ringgit": -4, "skillXp": {"cooking": 10}}}},
+    {"id": "tikar", "name": "Tikar Mengkuang", "category": "decor", "cost": 100, "minTier": 1, "size": [1, 2], "meshType": "mat", "palette": {"primary": "#845C38", "secondary": "#B1774D", "accent": "#DDA550"}, "interaction": {"label": "Stretch on the mat", "durationMin": 30, "pose": "sit", "effects": {"needs": {"energy": 18}}}},
+    {"id": "wfh", "name": "Dual Monitor Desk", "category": "decor", "cost": 540, "minTier": 3, "size": [2, 1], "meshType": "desk", "palette": {"primary": "#E6E6D9", "secondary": "#252F39", "accent": "#81BA94"}, "interaction": {"label": "Develop a side project", "durationMin": 30, "pose": "work", "effects": {"skillXp": {"hustle": 16}}}},
+    {"id": "laundry_rack", "name": "Bamboo Towel Rack", "category": "decor", "cost": 110, "minTier": 1, "size": [1, 1], "meshType": "rack", "palette": {"primary": "#B1774D", "secondary": "#2E725F", "accent": "#E4D7B6"}, "interaction": {"label": "Freshen up", "durationMin": 30, "pose": "work", "effects": {"needs": {"hygiene": 18}}}},
+    {"id": "sambal", "name": "Sambal Prep Station", "category": "kitchen", "cost": 210, "minTier": 2, "size": [1, 1], "meshType": "rice_cooker", "palette": {"primary": "#252F39", "secondary": "#35425C", "accent": "#DDA550"}, "interaction": {"label": "Prepare sambal", "durationMin": 30, "pose": "work", "effects": {"skillXp": {"cooking": 16}}}},
+    {"id": "studio", "name": "Condo Reading Chair", "category": "decor", "cost": 350, "minTier": 4, "size": [1, 1], "meshType": "chair", "palette": {"primary": "#2E725F", "secondary": "#9D543D", "accent": "#81BA94"}, "interaction": {"label": "Read the Sunday paper", "durationMin": 30, "pose": "sit", "effects": {"needs": {"energy": 18}}}},
+    {"id": "daybed", "name": "Rattan Daybed", "category": "decor", "cost": 380, "minTier": 3, "size": [1, 2], "meshType": "bed", "palette": {"primary": "#35425C", "secondary": "#B64447", "accent": "#E4D7B6"}, "interaction": {"label": "Afternoon nap", "durationMin": 30, "pose": "sleep", "effects": {"needs": {"energy": 32}}}},
+    {"id": "herbs", "name": "Balcony Herb Garden", "category": "kitchen", "cost": 180, "minTier": 3, "size": [1, 1], "meshType": "plant", "palette": {"primary": "#9D543D", "secondary": "#845C38", "accent": "#DDA550"}, "interaction": {"label": "Harvest ulam", "durationMin": 30, "pose": "work", "effects": {"skillXp": {"cooking": 16}}}},
+    {"id": "brass_pelita", "name": "Raya Brass Pelita", "category": "festive", "cost": 40, "minTier": 1, "unlock": "Raya Open House", "size": [1, 1], "meshType": "pelita", "palette": {"primary": "#D2A64F", "secondary": "#FFB646", "accent": "#862B36"}, "interaction": {"label": "Light the porch", "durationMin": 15, "effects": {"needs": {"social": 10}}}}
   ]
 }

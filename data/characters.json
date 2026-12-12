@@ -1,4 +1,10 @@
 {
+  "household": {
+    "minTier": 3,
+    "roommate": 30,
+    "partner": 55,
+    "adoptionFee": 60
+  },
   "skinTones": [
     { "id": "fair_ivory", "label": "Fair Ivory", "hex": "#F3D7C3" },
     { "id": "warm_beige", "label": "Warm Beige", "hex": "#E5BC9B" },
@@ -34,6 +40,26 @@
     { "id": "tinted_shades", "label": "UV Shades", "frameHex": "#2C2520", "lensHex": "#3A2D24" }
   ],
   "outfits": [
+    {
+      "id": "pasar_overshirt",
+      "label": "Pasar Charcoal Overshirt",
+      "category": "smart_casual",
+      "topHex": "#354448",
+      "accentHex": "#19262C",
+      "bottomHex": "#252C36",
+      "shoeHex": "#EFE5CF",
+      "style": "overshirt"
+    },
+    {
+      "id": "raya_merah",
+      "label": "Raya Merah & Songket",
+      "category": "festive",
+      "topHex": "#903746",
+      "accentHex": "#DEA747",
+      "bottomHex": "#642638",
+      "shoeHex": "#462E20",
+      "style": "festive"
+    },
     {
       "id": "pj_casual_sage",
       "label": "PJ Casual (Sage Tee)",
@@ -142,6 +168,7 @@
       "role": "Kopitiam Veteran & Taman Uncle",
       "bio": "Knows every shortcut in PJ, makes legendary sambal advice, and holds court at the marble-top kopitiam every morning.",
       "homeHub": "kopitiam",
+      "schedule": [{"from": 0, "hub": "kopitiam", "greeting": "Kopi dulu?"}, {"from": 720, "hub": "mamak", "greeting": "Teh tarik time!"}, {"from": 1140, "hub": "mamak", "greeting": "Dah makan?"}],
       "position": [-9.5, 0, -5.2],
       "appearance": {
         "skinTone": "sawo_matang",
@@ -157,6 +184,7 @@
       "role": "Upstairs Matcha Bar Creative & Pickleball Buddy",
       "bio": "Always down for an oat-milk matcha kurang manis and an 8 PM indoor pickleball match.",
       "homeHub": "matcha_bar",
+      "schedule": [{"from": 0, "hub": "matcha_bar", "greeting": "Morning brew!"}, {"from": 720, "hub": "kopitiam", "greeting": "Sketch break"}, {"from": 1140, "hub": "pickleball", "greeting": "One more set?"}],
       "position": [-2.2, 0, -5.6],
       "appearance": {
         "skinTone": "fair_ivory",
@@ -172,6 +200,7 @@
       "role": "Growth Marketer & Weekend 5K Runner",
       "bio": "Balances remote tech sprints with Saturday Taman 5K loops and sharp Ringgit side-hustle tips.",
       "homeHub": "pickleball",
+      "schedule": [{"from": 0, "hub": "taman_park", "greeting": "Jom lari!"}, {"from": 720, "hub": "matcha_bar", "greeting": "Pitch done!"}, {"from": 1140, "hub": "pickleball", "greeting": "Doubles?"}],
       "position": [11.2, 0, -3.5],
       "appearance": {
         "skinTone": "rich_caramel",
@@ -187,6 +216,7 @@
       "role": "Neighbour & Home Baker",
       "bio": "Bakes buttery pineapple tarts before Raya and adopts every Oyen cat near the guardhouse.",
       "homeHub": "guardhouse",
+      "schedule": [{"from": 0, "hub": "guardhouse", "greeting": "Parcel sampai!"}, {"from": 720, "hub": "kopitiam", "greeting": "Try a tart?"}, {"from": 1140, "hub": "taman_park", "greeting": "Oyen, sini!"}],
       "position": [9.4, 0, 8.6],
       "appearance": {
         "skinTone": "warm_beige",
@@ -202,13 +232,14 @@
       "role": "Delivery Rider & Mamak Strategist",
       "bio": "Knows which shoplot serves the crispiest roti canai banjir even during a 4 PM downpour.",
       "homeHub": "mamak",
+      "schedule": [{"from": 0, "hub": "mamak", "greeting": "Roti banjir?"}, {"from": 720, "hub": "guardhouse", "greeting": "On shift"}, {"from": 1140, "hub": "kopitiam", "greeting": "Lepak lah!"}],
       "position": [-15.2, 0, -4.8],
       "appearance": {
         "skinTone": "sawo_matang",
         "hairStyle": "tapered_fade",
         "hairColor": "#1D1B1A",
         "glasses": "none",
-        "outfit": "kl_casual_cream"
+        "outfit": "pasar_overshirt"
       }
     }
   ]

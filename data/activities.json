@@ -2,6 +2,7 @@
   "activities": [
     {
       "id": "tapau_nasi_lemak",
+      "pose": "eat",
       "label": "Tapau Nasi Lemak Ayam Berempah",
       "shortLabel": "Nasi Lemak",
       "hub": "mamak",
@@ -15,6 +16,7 @@
     },
     {
       "id": "lepak_mamak",
+      "pose": "sit",
       "label": "Lepak Mamak & Teh Tarik",
       "shortLabel": "Lepak Mamak",
       "hub": "mamak",
@@ -28,6 +30,7 @@
     },
     {
       "id": "kopitiam_breakfast",
+      "pose": "eat",
       "label": "Kaya Toast & Kopi O Kosong",
       "shortLabel": "Kopitiam",
       "hub": "kopitiam",
@@ -41,6 +44,7 @@
     },
     {
       "id": "oat_matcha_run",
+      "pose": "eat",
       "label": "Less Sugar + Oat Milk Matcha Run",
       "shortLabel": "Oat Matcha",
       "hub": "matcha_bar",
@@ -55,6 +59,8 @@
     },
     {
       "id": "book_pickleball",
+      "pose": "work",
+      "strenuous": true,
       "label": "8 PM Indoor Pickleball Court",
       "shortLabel": "8 PM Pickleball",
       "hub": "pickleball",
@@ -71,6 +77,8 @@
     },
     {
       "id": "weekend_5k_run",
+      "pose": "work",
+      "strenuous": true,
       "label": "Taman 5K / Marathon Training Run",
       "shortLabel": "5K Run",
       "hub": "taman_park",
@@ -87,6 +95,7 @@
     },
     {
       "id": "pickup_parcel",
+      "pose": "work",
       "label": "Guardhouse Parcel Pickup",
       "shortLabel": "Parcel Pickup",
       "hub": "guardhouse",
@@ -102,6 +111,7 @@
     },
     {
       "id": "pet_taman_cat",
+      "pose": "sit",
       "label": "Pspsps & Feed Oyen the Taman Cat",
       "shortLabel": "Pet Oyen",
       "hub": "taman_park",
@@ -112,6 +122,17 @@
         "relationships": { "aina": 5 }
       },
       "logText": "Oyen purred loudly after devouring wet food by the five-foot way."
-    }
+    },
+    {"id":"freshen","label":"Mandi · Freshen up at home","shortLabel":"Mandi","hub":"home","costRinggit":0,"durationMin":20,"pose":"work","effects":{"needs":{"hygiene":44}},"logText":"A cool shower after a humid day."},
+    {"id": "pantry", "label": "Bubur from the community pantry", "shortLabel": "Free meal", "hub": "home", "costRinggit": 0, "durationMin": 30, "pose": "eat", "effects": {"needs": {"hunger": 35}}, "logText": "Warm bubur with fried shallots. Feeling better!"},
+    {"id": "rest", "label": "Rest on a woven mat", "shortLabel": "Rest", "hub": "home", "costRinggit": 0, "durationMin": 60, "pose": "sleep", "effects": {"needs": {"energy": 35}}, "logText": "A quiet hour at home restored your energy."},
+    {"id": "apam", "label": "Pasar Malam · Apam Balik", "shortLabel": "Apam Balik", "hub": "market", "costRinggit": 5, "durationMin": 20, "pose": "eat", "effects": {"needs": {"hunger": 22, "social": 12}, "skillXp": {"cooking": 5}}, "logText": "Shared Apam Balik under the market lights."},
+    {"id": "murtabak", "label": "Pasar Malam · Murtabak", "shortLabel": "Murtabak", "hub": "market", "costRinggit": 9, "durationMin": 20, "pose": "eat", "effects": {"needs": {"hunger": 38, "social": 12}, "skillXp": {"cooking": 5}}, "logText": "Shared Murtabak under the market lights."},
+    {"id": "balang", "label": "Pasar Malam · Air Balang", "shortLabel": "Air Balang", "hub": "market", "costRinggit": 4, "durationMin": 20, "pose": "eat", "effects": {"needs": {"hunger": 12, "social": 12}, "skillXp": {"cooking": 5}}, "logText": "Shared Air Balang under the market lights."},
+    {"id": "ramadan_visit", "label": "Kurma & Bubur Lambuk", "shortLabel": "Kurma & Bubur Lambuk", "hub": "market", "costRinggit": 0, "durationMin": 45, "season": "ramadan", "pose": "eat", "effects": {"needs": {"hunger": 25, "social": 25}, "relationships": {"aina": 6, "pak_din": 5}}, "milestone": "Kurma & Bubur Lambuk", "logText": "Your neighbours saved you a seat at Kurma & Bubur Lambuk."},
+    {"id": "hari_raya_visit", "label": "Raya Open House", "shortLabel": "Raya Open House", "hub": "market", "costRinggit": 0, "durationMin": 45, "season": "hari_raya", "pose": "eat", "effects": {"needs": {"hunger": 25, "social": 25}, "relationships": {"aina": 6, "pak_din": 5}}, "milestone": "Raya Open House", "logText": "Your neighbours saved you a seat at Raya Open House. A brass pelita is now available in Build."},
+    {"id": "deepavali_visit", "label": "Murukku & Chai", "shortLabel": "Murukku & Chai", "hub": "market", "costRinggit": 8, "durationMin": 45, "season": "deepavali", "pose": "eat", "effects": {"needs": {"hunger": 25, "social": 25}, "relationships": {"aina": 6, "pak_din": 5}}, "milestone": "Murukku & Chai", "logText": "Your neighbours saved you a seat at Murukku & Chai."},
+    {"id": "cny_visit", "label": "Yee Sang Toss", "shortLabel": "Yee Sang Toss", "hub": "market", "costRinggit": 8, "durationMin": 45, "season": "cny", "pose": "eat", "effects": {"needs": {"hunger": 25, "social": 25}, "relationships": {"aina": 6, "pak_din": 5}}, "milestone": "Yee Sang Toss", "logText": "Your neighbours saved you a seat at Yee Sang Toss."},
+    {"id": "pasar_malam_visit", "label": "Satay Night", "shortLabel": "Satay Night", "hub": "market", "costRinggit": 8, "durationMin": 45, "season": "pasar_malam", "pose": "eat", "effects": {"needs": {"hunger": 25, "social": 25}, "relationships": {"aina": 6, "pak_din": 5}}, "milestone": "Satay Night", "logText": "Your neighbours saved you a seat at Satay Night."}
   ]
 }

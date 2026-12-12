@@ -3,8 +3,10 @@
  * Keeps Gemini API credentials completely separate from game save payloads.
  */
 
-export const CURRENT_SCHEMA_VERSION = 1;
-export const SAVE_STORAGE_KEY = 'kehidupan_my_save';
+export const CURRENT_SCHEMA_VERSION = 2;
+// Keep the original V1 slot intact when both releases run on the same origin.
+const LEGACY_KEY = 'kehidupan_my_save';
+export const SAVE_STORAGE_KEY = 'kehidupan_my_save_v2';
 export const GEMINI_KEY_STORAGE = 'kehidupan_my_gemini_key';
 export const GEMINI_MODEL_STORAGE = 'kehidupan_my_gemini_model';
 export const DEFAULT_GEMINI_MODEL = 'gemini-2.5-flash';
@@ -51,6 +53,8 @@ export function createDefaultState() {
     },
     placedItems: [
       { uid: 'starter_bed', catalogId: 'single_bed', gx: 0, gz: 0, rot: 0 },
+      { uid: 'starter_settee', catalogId: 'rotan_settee', gx: 0, gz: 2, rot: 1 },
+      { uid: 'starter_fern', catalogId: 'pandan', gx: 3, gz: 3, rot: 0 },
       { uid: 'starter_fan', catalogId: 'standing_fan', gx: 3, gz: 0, rot: 0 }
     ],
     milestones: [
@@ -64,6 +68,9 @@ export function createDefaultState() {
     pickleballBookedDay: null,
     lastGeminiEventDay: 0,
     aiHistory: [],
+    bills: { nextDay: 8, rent: 0, tnb: 0, wifi: 0 },
+    household: { companion: null, oyen: false, unlocks: [] },
+    activeArcs: [],
     createdAvatar: false
   };
 }
@@ -85,7 +92,9 @@ export function migrateSave(raw, targetVersion = CURRENT_SCHEMA_VERSION, customM
     return base;
   }
 
-  let data = JSON.parse(JSON.stringify(raw));
+  // Also strip credentials nested in imported extension data.
+  let data = JSON.parse(JSON.stringify(raw, (key, value) =>
+    /^(?:(?:kehidupan_my_)?gemini_?)?(?:api_?)?key$/i.test(key) ? undefined : value));
   let version = Number.isInteger(data.schemaVersion) ? data.schemaVersion : 0;
 
   // v0 -> v1 normalization
@@ -141,6 +150,12 @@ export function migrateSave(raw, targetVersion = CURRENT_SCHEMA_VERSION, customM
   // Run any registered sequential forward migrations (e.g., 1 -> 2)
   while (version < targetVersion) {
     const nextVersion = version + 1;
+    if (nextVersion === 2) {
+      // A full week of grace for existing households, with no retroactive debt.
+      data.bills = { ...base.bills, nextDay: data.day + 7 };
+      data.household = { ...base.household, ...data.household };
+      data.activeArcs = Array.isArray(data.activeArcs) ? data.activeArcs : [];
+    }
     const migrator = customMigrations[nextVersion];
     if (typeof migrator === 'function') {
       data = migrator(data);
@@ -149,26 +164,31 @@ export function migrateSave(raw, targetVersion = CURRENT_SCHEMA_VERSION, customM
     version = nextVersion;
   }
 
-  // Strip any accidentally injected API key fields
-  delete data.geminiApiKey;
-  delete data.apiKey;
-
+  if (version >= 2) {
+    const b = data.bills;
+    data.bills = { nextDay: Math.floor(clampNum(b?.nextDay, data.day + 1, data.day + 7, data.day + 7)) };
+    for (const key of ['rent', 'tnb', 'wifi']) {
+      data.bills[key] = Math.round(clampNum(b?.[key], 0, 9999999, 0));
+    }
+    data.household = { ...base.household, ...data.household };
+    if (!Array.isArray(data.household.unlocks)) data.household.unlocks = [];
+    data.activeArcs = (Array.isArray(data.activeArcs) ? data.activeArcs : []).filter(a =>
+      a && typeof a.id === 'string' && Number.isInteger(a.index) && Number.isInteger(a.nextDay) &&
+      Array.isArray(a.history) && Number.isInteger(a.choiceIndex));
+  }
   return data;
 }
 
 function resolveStorage(storage) {
   if (storage) return storage;
-  if (typeof globalThis !== 'undefined' && globalThis.localStorage) {
-    return globalThis.localStorage;
-  }
-  return null;
+  try { return globalThis.localStorage ?? null; } catch { return null; }
 }
 
 export function loadSave(storage = null) {
   const store = resolveStorage(storage);
   if (!store) return createDefaultState();
   try {
-    const rawText = store.getItem(SAVE_STORAGE_KEY);
+    const rawText = store.getItem(SAVE_STORAGE_KEY) ?? store.getItem(LEGACY_KEY);
     if (!rawText) return createDefaultState();
     const parsed = JSON.parse(rawText);
     return migrateSave(parsed);
@@ -215,7 +235,38 @@ export function importSaveJson(jsonString) {
   if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) {
     throw new Error('Invalid save JSON format.');
   }
+  if (parsed.schemaVersion !== undefined &&
+      (!Number.isInteger(parsed.schemaVersion) || parsed.schemaVersion < 0 ||
+       parsed.schemaVersion > CURRENT_SCHEMA_VERSION)) throw new Error('Unsupported save version.');
+  if (!Number.isFinite(parsed.day) || !Number.isFinite(parsed.ringgit) ||
+      (parsed.placedItems !== undefined && (!Array.isArray(parsed.placedItems) ||
+        parsed.placedItems.some(item => !item || typeof item.uid !== 'string' ||
+          typeof item.catalogId !== 'string' || !Number.isInteger(item.gx) || !Number.isInteger(item.gz)))) ||
+      ['milestones','aiHistory'].some(k => parsed[k] !== undefined &&
+        (!Array.isArray(parsed[k]) || parsed[k].some(row => !row)))) {
+    throw new Error('Choose a Kehidupan MY save exported from Settings.');
+  }
   return migrateSave(parsed);
+}
+
+// Device-local recovery slot. Keep it outside the game schema and never copy
+// the settings store. A failed write must leave the current game untouched.
+const PRE_IMPORT = 'kehidupan_my_before_import';
+
+export function previousSave(storage = null) {
+  try {
+    const raw = resolveStorage(storage)?.getItem(PRE_IMPORT);
+    return raw ? importSaveJson(raw) : null;
+  } catch { return null; }
+}
+
+export function storeImport(current, candidate, storage = null) {
+  const store = resolveStorage(storage);
+  if (!store) throw new Error('Browser storage unavailable. Your current game is unchanged.');
+  const next = importSaveJson(exportSaveJson(candidate));
+  store.setItem(PRE_IMPORT, exportSaveJson(current));
+  if (!persistSave(next,store)) throw new Error('Could not store the new game. Free up space and try again.');
+  return next;
 }
 
 export function getGeminiConfig(storage = null) {

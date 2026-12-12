@@ -11,6 +11,8 @@
  */
 
 import * as THREE from 'three';
+import { shopfront } from './interiors.js';
+import { finish } from './finishes.js';
 
 function mat(hex, roughness = 0.84, metalness = 0.05) {
   return new THREE.MeshStandardMaterial({
@@ -18,6 +20,20 @@ function mat(hex, roughness = 0.84, metalness = 0.05) {
     roughness,
     metalness
   });
+}
+
+function grain(repeatX, repeatY) {
+  const canvas = document.createElement('canvas');
+  canvas.width = canvas.height = 256;
+  const ctx = canvas.getContext('2d');
+  ctx.fillStyle = '#fff';
+  ctx.fillRect(0, 0, 256, 256);
+  ctx.fillStyle = '#00000012';
+  for (let i = 0; i < 13000; i++) ctx.fillRect(Math.random() * 256, Math.random() * 256, 2, 1);
+  const texture = new THREE.CanvasTexture(canvas);
+  texture.wrapS = texture.wrapT = THREE.RepeatWrapping;
+  texture.repeat.set(repeatX, repeatY);
+  return texture;
 }
 
 function makeSignTexture(title, subtitle, bgHex, fgHex) {
@@ -34,7 +50,7 @@ function makeSignTexture(title, subtitle, bgHex, fgHex) {
   ctx.font = 'bold 46px system-ui, sans-serif';
   ctx.textAlign = 'center';
   ctx.textBaseline = 'middle';
-  ctx.fillText(title, canvas.width / 2, 64);
+  ctx.fillText(title, canvas.width / 2, 64, 462);
   if (subtitle) {
     ctx.font = '600 24px system-ui, sans-serif';
     ctx.fillText(subtitle, canvas.width / 2, 118);
@@ -45,18 +61,20 @@ function makeSignTexture(title, subtitle, bgHex, fgHex) {
 }
 
 export const WORLD_HUBS = {
-  home: { pos: new THREE.Vector3(-9.5, 0, 14.5), cam: new THREE.Vector3(-19, 14, 24), target: new THREE.Vector3(-9.5, 1.2, 10.5) },
+  market: { pos: new THREE.Vector3(-19, 0, 11), cam: new THREE.Vector3(-7, 9, 15), target: new THREE.Vector3(-21, 1, 12) },
+  home: { pos: new THREE.Vector3(-9.5, 0, 14.5), cam: new THREE.Vector3(-4, 10, 19), target: new THREE.Vector3(-9.5, 1.2, 10.5) },
   mamak: { pos: new THREE.Vector3(-15.2, 0, -4.6), cam: new THREE.Vector3(-22, 11, 5), target: new THREE.Vector3(-15, 2, -10) },
   kopitiam: { pos: new THREE.Vector3(-8.5, 0, -4.6), cam: new THREE.Vector3(-11, 11, 6), target: new THREE.Vector3(-8.2, 2, -10) },
   matcha_bar: { pos: new THREE.Vector3(-1.5, 0, -4.6), cam: new THREE.Vector3(3, 12, 6), target: new THREE.Vector3(-1.5, 3, -10) },
   pickleball: { pos: new THREE.Vector3(12.0, 0, -3.5), cam: new THREE.Vector3(24, 14, 7), target: new THREE.Vector3(12.5, 1.5, -10) },
-  guardhouse: { pos: new THREE.Vector3(9.8, 0, 7.2), cam: new THREE.Vector3(20, 12, 18), target: new THREE.Vector3(10.5, 1.2, 8.5) },
+  guardhouse: { pos: new THREE.Vector3(9, 0, 5.5), cam: new THREE.Vector3(0, 10, 11), target: new THREE.Vector3(10.5, 0.5, 7.5) },
   taman_park: { pos: new THREE.Vector3(2.8, 0, 11.2), cam: new THREE.Vector3(14, 15, 25), target: new THREE.Vector3(3, 1, 11) },
-  overview: { pos: new THREE.Vector3(0, 0, 0), cam: new THREE.Vector3(0, 26, 34), target: new THREE.Vector3(0, 1, 0) }
+  overview: { pos: new THREE.Vector3(0, 0, 0), cam: new THREE.Vector3(0, 29, 38), target: new THREE.Vector3(0, 1, 0) }
 };
 
 export class TamanWorld {
-  constructor(scene) {
+  constructor(scene, registries) {
+    this.registries = registries;
     this.scene = scene;
     this.worldGroup = new THREE.Group();
     this.scene.add(this.worldGroup);
@@ -67,12 +85,20 @@ export class TamanWorld {
     this.parcelGroup = new THREE.Group();
     this.seasonalGroups = {};
     this.cats = [];
+    // Padded footprints in world X/Z for shoplots, net, pondok, barrier and vehicles.
+    this.obstacles = [
+      [-18.9, -13.6, 2.2, -7.3], [12.1, -14.1, 12.9, -6.9],
+      [10.2, 6.6, 13.6, 9.8], [5.6, 8.6, 10.2, 9.4], [16.6, 4.7, 21.4, 5.9],
+      [-22.1, 0.9, -17.9, 3.1], [-11.1, 0.9, -6.9, 3.1], [15.9, -3.1, 20.1, -0.9],
+      [-6.2, -3.1, -3.8, -1.2]
+    ];
     this.roadMaterial = null;
     this.rainPoints = null;
     this.lightningTimer = 0;
 
     this.setupLighting();
     this.buildTerrainAndRoads();
+    this.buildPerimeter();
     this.buildShoplotStrip();
     this.buildPickleballCourt();
     this.buildGuardhouseAndPark();
@@ -83,13 +109,14 @@ export class TamanWorld {
   }
 
   setupLighting() {
-    this.hemiLight = new THREE.HemisphereLight(0x8cc4f5, 0xb79b78, 0.85);
+    this.hemiLight = new THREE.HemisphereLight(0xddeefe, 0xf2ca96, 0.85);
     this.scene.add(this.hemiLight);
 
-    this.sunLight = new THREE.DirectionalLight(0xfff4dc, 1.45);
+    this.sunLight = new THREE.DirectionalLight(0xffecc9, 1.45);
     this.sunLight.position.set(18, 28, 16);
     this.sunLight.castShadow = true;
-    this.sunLight.shadow.mapSize.set(2048, 2048);
+    const shadowSize = window.innerWidth < 960 ? 1024 : 2048;
+    this.sunLight.shadow.mapSize.set(shadowSize, shadowSize);
     this.sunLight.shadow.camera.near = 2;
     this.sunLight.shadow.camera.far = 90;
     const d = 28;
@@ -100,13 +127,14 @@ export class TamanWorld {
     this.sunLight.shadow.bias = -0.0005;
     this.scene.add(this.sunLight);
 
-    this.scene.fog = new THREE.FogExp2(0xd8eefc, 0.0095);
+    this.scene.fog = new THREE.Fog(0xd8eefc, 38, 92);
     this.scene.background = new THREE.Color(0x9bd0f5);
   }
 
   buildTerrainAndRoads() {
     // Ground lawn
-    const grass = new THREE.Mesh(new THREE.PlaneGeometry(76, 76), mat('#6E9D5C', 0.94));
+    const grass = new THREE.Mesh(new THREE.PlaneGeometry(190, 190), mat('#6E9D5C', 0.94));
+    grass.material.map = grain(30, 30);
     grass.rotation.x = -Math.PI / 2;
     grass.receiveShadow = true;
     grass.userData.isWalkableGround = true;
@@ -115,12 +143,13 @@ export class TamanWorld {
 
     // Main East-West Taman asphalt road + North-South feeder road
     this.roadMaterial = mat('#3A3F47', 0.86, 0.08);
+    this.roadMaterial.map = grain(6, 2);
     const mainRoad = new THREE.Mesh(new THREE.BoxGeometry(58, 0.08, 6.2), this.roadMaterial);
     mainRoad.position.set(0, 0.03, 0);
     mainRoad.receiveShadow = true;
 
     const sideRoad = new THREE.Mesh(new THREE.BoxGeometry(5.2, 0.08, 24), this.roadMaterial);
-    sideRoad.position.set(2.5, 0.03, 12);
+    sideRoad.position.set(2.5, 0.025, 12);
     sideRoad.receiveShadow = true;
     this.worldGroup.add(mainRoad, sideRoad);
 
@@ -146,6 +175,80 @@ export class TamanWorld {
     const lampPositions = [-16, -5, 6, 16];
     for (const lx of lampPositions) {
       this.addStreetLamp(lx, 3.6);
+    }
+  }
+
+  buildPerimeter() {
+    // One draw per primitive, even with hundreds of fence posts and drain grates.
+    const boxes = [], leaves = [], wheels = [];
+    const box = (...args) => boxes.push(args);
+    const concrete = '#b8b5a4', steel = '#37464d';
+    for (const side of [-1, 1]) {
+      for (let i = -13; i <= 13; i++) {
+        const x = 2 * i;
+        const z = side > 0 ? 24 : -20;
+        if (side < 0 || x < 0 || x > 5) {
+          box(x, 0.55, z, 0.16, 1.1, 0.16, concrete);
+          box(x, 0.6, z, 2, 0.2, 0.13, steel);
+          leaves.push([x, 0.58, z + side, 1.65, 1.1 + 0.3 * Math.sin(x), 1.1, '#497b4e']);
+        }
+        if (Math.abs(x) > 3 && x >= -20 && x <= 24) {
+          box(side * 26, 0.5, x, 0.22, 1, 2, concrete);
+          leaves.push([side * 27, 0.8, x, 1.3, 1.5, 1.7, '#508351']);
+        }
+        // Layered apartment blocks receding into haze.
+        const height = 4 + (i * i * 7 % 11);
+        box(i * 4, height / 2, side * (40 + i % 4), 3.6, height, 4, '#7d929a');
+        box(i * 4, height, side * (40 + i % 4), 2, 1.2, 2, '#657981');
+        box(side * 42, height / 2, i * 4, 4, height, 3.6, '#84989d');
+      }
+    }
+    for (const x of [-13, -9]) {
+      for (let j = 0; j < 5; j++) {
+        const width = 3.2 - j * 0.55;
+        box(x, 8 + j * 2, -32, width, 16 - 2 * j, width, '#617c89');
+      }
+      box(x, 21, -32, 0.14, 5, 0.14, '#516575');
+    }
+    box(-11, 12, -32, 4, 0.55, 0.7, '#637985');
+    for (const x of [-13, 15]) {
+      box(x, 0.02, 3.28, 20, 0.04, 0.36, steel);
+      for (let j = -39; j <= 39; j++) box(x + j / 4, 0.065, 3.28, 0.09, 0.04, 0.4, concrete);
+    }
+    for (const [x, z, paint] of [[-20, 2, '#cc553c'], [18, -2, '#f2e5c9'], [-9, 2, '#507f91']]) {
+      box(x, 0.61, z, 3.5, 0.65, 1.55, paint);
+      box(x, 1.08, z, 2.25, 0.62, 1.38, '#344959');
+      box(x, 1.4, z, 2.3, 0.11, 1.43, paint);
+      for (const sign of [-1, 1]) {
+        box(x, 1.12, z + sign * 0.69, 0.13, 0.55, 0.05, paint);
+        box(x - 1.76, 0.66, z + sign * 0.48, 0.05, 0.21, 0.4, '#ffefad');
+        for (const offset of [-1.12, 1.12]) wheels.push([x + offset, 0.39, z + sign * 0.74, 0.34, 0.34, 0.13, '#242934']);
+      }
+    }
+    for (const z of [-2.6, -1.7]) {
+      for (const dx of [-0.6, 0.6]) wheels.push([-5 + dx, 0.37, z, 0.3, 0.3, 0.11, steel]);
+      box(-5, 0.62, z, 1.2, 0.32, 0.4, '#239478');
+      box(-5.2, 0.81, z, 0.76, 0.12, 0.41, steel);
+      box(-4.45, 0.84, z, 0.1, 0.73, 0.14, steel);
+      box(-4.45, 1.2, z, 0.11, 0.09, 0.65, steel);
+    }
+    for (const x of [17, 21]) box(x, 1.35, 5.4, 0.14, 2.7, 0.14, steel);
+    box(19, 2.7, 4.9, 4.6, 0.22, 1.9, '#257e81');
+    box(19, 0.51, 5.15, 3.8, 0.16, 0.6, '#e4ab53');
+    box(19, 0.25, 5.15, 3, 0.5, 0.32, steel);
+    const sign = new THREE.Mesh(new THREE.BoxGeometry(2.3, 0.72, 0.08),
+      new THREE.MeshBasicMaterial({ map: makeSignTexture('BAS PJ', 'TAMAN • PJ 01', '#146966', '#fff9de') }));
+    sign.position.set(19, 2.18, 5.38);
+    this.worldGroup.add(sign);
+    for (const [list, geometry] of [[boxes, new THREE.BoxGeometry()], [leaves, new THREE.DodecahedronGeometry(1)],
+      [wheels, new THREE.CylinderGeometry(1, 1, 2, 12).rotateX(Math.PI / 2)]]) {
+      const batch = new THREE.InstancedMesh(geometry, mat('#ffffff'), list.length);
+      list.forEach(([x, y, z, w, h, d, color], index) => {
+        batch.setMatrixAt(index, new THREE.Matrix4().makeScale(w, h, d).setPosition(x, y, z));
+        batch.setColorAt(index, new THREE.Color(color));
+      });
+      batch.receiveShadow = true;
+      this.worldGroup.add(batch);
     }
   }
 
@@ -178,7 +281,7 @@ export class TamanWorld {
 
   buildShoplotStrip() {
     // Raised five-foot way (kaki lima) sidewalk running under all 3 shoplots
-    const sidewalk = new THREE.Mesh(new THREE.BoxGeometry(22.5, 0.2, 8.8), mat('#D7D0C3', 0.85));
+    const sidewalk = new THREE.Mesh(new THREE.BoxGeometry(22.5, 0.2, 8.8), finish('nyonya','#e8ded2'));
     sidewalk.position.set(-8.5, 0.08, -9.2);
     sidewalk.receiveShadow = true;
     this.worldGroup.add(sidewalk);
@@ -314,6 +417,7 @@ export class TamanWorld {
 
     this.registerHub(matcha, 'matcha_bar', 'Upstairs Matcha & Oat Coffee Bar');
     this.worldGroup.add(matcha);
+    [mamak,kopitiam,matcha].forEach(shopfront);
 
     // Continuous pitched terracotta shophouse roof ridge
     const roofStrip = new THREE.Mesh(new THREE.BoxGeometry(20.6, 0.6, 5.8), mat('#8E4630', 0.8));
@@ -476,7 +580,7 @@ export class TamanWorld {
 
   buildTropicalGreenery() {
     const treePositions = [
-      [-20, -14], [-18, 6], [-18, 17], [-2, 16], [11, 16.5], [19, 14], [21, -2], [20, -14], [3, -14]
+      [-20, -14], [-16, 6], [-13, 22], [-2, 16], [11, 16.5], [19, 14], [21, -2], [20, -14], [3, -14]
     ];
     for (let i = 0; i < treePositions.length; i++) {
       const [tx, tz] = treePositions[i];
@@ -509,13 +613,24 @@ export class TamanWorld {
     stem.position.y = 1.1;
     stem.castShadow = true;
     g.add(stem);
-    const leafMat = mat('#4E9A47', 0.78);
-    for (let i = 0; i < 6; i++) {
-      const leaf = new THREE.Mesh(new THREE.BoxGeometry(0.55, 0.06, 1.85), leafMat);
-      const ang = (i * Math.PI * 2) / 6;
-      leaf.position.set(Math.sin(ang) * 0.75, 2.15, Math.cos(ang) * 0.75);
-      leaf.rotation.y = ang;
-      leaf.rotation.x = 0.42;
+    // Taper each frond, fold along its midrib and arch the tip down.
+    const frond = new THREE.PlaneGeometry(1,1,2,12);
+    const pos = frond.attributes.position;
+    for (let i = 0; i < pos.count; i++) {
+      const t = pos.getY(i)+0.5;
+      const x = pos.getX(i)*0.68*Math.pow(Math.sin(Math.PI*t),0.66);
+      pos.setXYZ(i,x,2.1*t-2.26*t*t-Math.abs(x)*0.5,1.95*t);
+    }
+    frond.computeVertexNormals();
+    const greens = ['#477b39','#6a943f','#355f35'].map(c =>
+      new THREE.MeshStandardMaterial({ color:c, side:THREE.DoubleSide }));
+    for (let i=0;i<9;i++) {
+      const leaf = new THREE.Mesh(frond,greens[i%3]);
+      leaf.position.y = 2.13;
+      leaf.rotation.order = 'YXZ';
+      leaf.rotation.y = i*2.4;
+      leaf.rotation.x = 0.24-i*0.105;
+      leaf.scale.z = 1-0.038*i;
       leaf.castShadow = true;
       g.add(leaf);
     }
@@ -543,7 +658,7 @@ export class TamanWorld {
       tail.position.set(0, 0.38, -0.32);
       tail.rotation.x = -0.5;
       cat.add(body, head, earL, earR, tail);
-      cat.userData = { interactType: 'hub', hubId: 'taman_park', label: `Pet ${cfg.name} the Taman Cat` };
+      cat.userData = { cat: cfg.name, interactType: 'hub', hubId: 'taman_park', label: `Pet ${cfg.name} the Taman Cat` };
       this.worldGroup.add(cat);
       this.interactiveHubs.push(cat);
       this.cats.push({ mesh: cat, ...cfg, phase: Math.random() * Math.PI * 2 });
@@ -572,20 +687,64 @@ export class TamanWorld {
   }
 
   buildSeasonalDecor() {
-    // Pasar Malam: colorful evening tents & warm string lights along road edge
-    const pasar = new THREE.Group();
-    const tentColors = ['#E05347', '#F2B830', '#2E8B57', '#3C7EC4'];
-    for (let i = 0; i < 4; i++) {
-      const canopy = new THREE.Mesh(new THREE.ConeGeometry(1.5, 0.85, 4), mat(tentColors[i], 0.7));
-      canopy.rotation.y = Math.PI / 4;
-      canopy.position.set(-15 + i * 5.2, 2.35, 4.4);
-      const stall = new THREE.Mesh(new THREE.BoxGeometry(2.1, 0.95, 1.1), mat('#F2E9DC', 0.85));
-      stall.position.set(-15 + i * 5.2, 0.48, 4.4);
-      pasar.add(canopy, stall);
+    const lane = new THREE.Mesh(new THREE.BoxGeometry(6.6, 0.08, 16.8), mat('#b7a28b'));
+    lane.position.set(-20.7, 0.02, 12.2);
+    lane.receiveShadow = true;
+    this.worldGroup.add(lane);
+    const cable = new THREE.Mesh(new THREE.BoxGeometry(0.04, 0.04, 15.3), mat('#524536'));
+    cable.position.set(-18.6, 3.28, 12);
+    this.worldGroup.add(cable);
+    for (const z of [4.4, 19.6]) {
+      const post = new THREE.Mesh(new THREE.CylinderGeometry(0.055, 0.07, 3.32, 8), mat('#574438'));
+      post.position.set(-18.6, 1.66, z);
+      this.worldGroup.add(post);
     }
-    pasar.visible = false;
-    this.seasonalGroups.pasar_malam = pasar;
-    this.worldGroup.add(pasar);
+    const lanterns = new THREE.InstancedMesh(new THREE.SphereGeometry(0.125, 8, 6),
+      new THREE.MeshBasicMaterial({ color: '#ffe4a2' }), 17);
+    for (let i = 0; i < 17; i++) {
+      lanterns.setMatrixAt(i, new THREE.Matrix4().makeTranslation(-18.6, 3.18, 4.8 + i * 0.9));
+    }
+    this.worldGroup.add(lanterns);
+    this.stalls = [];
+    const { catalog, activities } = this.registries;
+    const seasonal = Object.entries(catalog.festivalStalls).map(([season, activityId]) => ({
+      season, activityId, color: '#98364b', name: activities.activities.find(a => a.id === activityId).shortLabel
+    }));
+    for (const [i, def] of [...catalog.stalls, ...seasonal].entries()) {
+      const z = 6 + Math.min(i, catalog.stalls.length) * 3.9;
+      const group = new THREE.Group();
+      group.position.set(-22, 0.06, z);
+      group.rotation.y = Math.PI / 2;
+      const act = activities.activities.find(a => a.id === def.activityId);
+      const part = (geometry, material, x, y, depth) => {
+        const mesh = new THREE.Mesh(geometry, material);
+        mesh.position.set(x, y, depth);
+        group.add(mesh);
+        return mesh;
+      };
+      const cloth = mat(def.color);
+      part(new THREE.ConeGeometry(2.24, 0.91, 4), cloth, 0, 2.88, 0).rotation.y = Math.PI / 4;
+      part(new THREE.BoxGeometry(3, 0.88, 1), cloth, 0, 0.44, 0.57);
+      part(new THREE.BoxGeometry(3.1, 0.1, 1.2), mat('#f6dda2'), 0, 0.94, 0.57);
+      const sign = makeSignTexture(def.name, `RM ${act.costRinggit}  •  ${act.durationMin} MIN`, def.color, '#fff4c4');
+      part(new THREE.BoxGeometry(3.15, 0.78, 0.12), new THREE.MeshBasicMaterial({ map: sign }), 0, 2.04, 1.48);
+      for (const x of [-1.42, 1.42]) {
+        part(new THREE.BoxGeometry(0.08, 2.6, 0.08), mat('#433831'), x, 1.24, 0.28);
+        part(new THREE.SphereGeometry(0.13, 8, 5), new THREE.MeshBasicMaterial({ color: '#ffd574' }), x, 1.64, 1.29);
+      }
+      for (let j = 0; j < 5; j++) {
+        const height = i === 2 ? 0.54 : 0.15;
+        part(new THREE.CylinderGeometry(0.2, 0.18, height, 8),
+          mat(['#ec9956', '#ebb961', '#a9be66'][j % 3]), j * 0.5 - 1, 1 + height / 2, 0.6);
+      }
+      group.userData = { interactType: 'stall', label: def.name, activity: def.activityId,
+        season: def.season, destination: new THREE.Vector3(-19.8, 0, z) };
+      this.worldGroup.add(group);
+      this.stalls.push(group);
+      if (!def.season) this.obstacles.push([-23.7, z - 1.75, -20.6, z + 1.75]);
+    }
+    this.obstacles.push([-23.7, 16, -20.6, 19.5]);
+    this.streetHubs = [...this.interactiveHubs];
 
     // Hari Raya: Pelita bamboo lamps glowing warmly along the Taman road
     const raya = new THREE.Group();
@@ -638,6 +797,16 @@ export class TamanWorld {
       child.visible = idx < parcels;
     });
 
+    if (this.marketSeason !== state.seasonEvent || !this.marketReady) {
+      this.marketSeason = state.seasonEvent;
+      this.marketReady = true;
+      const open = this.stalls.filter(stall => {
+        stall.visible = !stall.userData.season || stall.userData.season === state.seasonEvent;
+        return stall.visible;
+      });
+      this.interactiveHubs = [...this.streetHubs, ...open];
+    }
+
     // Toggle seasonal props
     for (const [key, grp] of Object.entries(this.seasonalGroups)) {
       grp.visible = state.seasonEvent === key;
@@ -647,9 +816,9 @@ export class TamanWorld {
     const weather = state.weather || 'sunny';
     let bgHex = 0x8bc7f2;
     let fogHex = 0xd6ecfc;
-    let sunHex = 0xfff4dc;
-    let sunIntensity = 1.5;
-    let hemiIntensity = 0.85;
+    let sunHex = 0xffedcf;
+    let sunIntensity = 2.2;
+    let hemiIntensity = 1.35;
     let nightFactor = 0.0;
     let sunPos = [18, 28, 16];
 
@@ -664,14 +833,14 @@ export class TamanWorld {
     } else if (weather === 'golden_evening') {
       bgHex = 0xf09d62;
       fogHex = 0xf5b884;
-      sunHex = 0xffaa5c;
+      sunHex = 0xffbd72;
       sunIntensity = 1.25;
       hemiIntensity = 0.75;
       nightFactor = 0.45;
       sunPos = [-22, 11, 14];
     } else if (weather === 'night') {
       bgHex = 0x131d33;
-      fogHex = 0x1c2944;
+      fogHex = 0x24384c;
       sunHex = 0x7c9ac4;
       sunIntensity = 0.35;
       hemiIntensity = 0.32;
@@ -735,8 +904,10 @@ export class TamanWorld {
     // Animate roaming Oyen & Tomyam cats
     for (const cat of this.cats) {
       const angle = elapsedSec * cat.speed + cat.phase;
-      const nx = cat.center.x + Math.cos(angle) * cat.radius;
-      const nz = cat.center.z + Math.sin(angle) * cat.radius;
+      const adopted = cat === this.cats[0] && state.household.oyen;
+      const center = adopted ? homeBuilder.getHomeEntryWorldPosition() : cat.center;
+      const nx = center.x + Math.cos(angle) * (adopted ? 0.75 : cat.radius);
+      const nz = center.z + Math.sin(angle) * (adopted ? 0.55 : cat.radius);
       const dx = nx - cat.mesh.position.x;
       const dz = nz - cat.mesh.position.z;
       cat.mesh.position.set(nx, 0.02 + Math.abs(Math.sin(elapsedSec * 5 + cat.phase)) * 0.03, nz);

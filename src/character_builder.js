@@ -5,6 +5,7 @@
  */
 
 import * as THREE from 'three';
+import { softBox } from './finishes.js';
 
 function makeMat(hex, roughness = 0.82, metalness = 0.05) {
   return new THREE.MeshStandardMaterial({
@@ -66,12 +67,12 @@ export function buildCharacterMesh(appearance, charactersRegistry, options = {})
     const pivot = new THREE.Group();
     pivot.position.set(xOffset, 0.74, 0);
 
-    const upper = new THREE.Mesh(new THREE.BoxGeometry(0.17, 0.62, 0.19), bottomMat);
+    const upper = new THREE.Mesh(softBox(0.17, 0.62, 0.19), bottomMat);
     upper.position.y = -0.32;
     upper.castShadow = true;
     pivot.add(upper);
 
-    const shoe = new THREE.Mesh(new THREE.BoxGeometry(0.18, 0.12, 0.28), shoeMat);
+    const shoe = new THREE.Mesh(softBox(0.18, 0.12, 0.28), shoeMat);
     shoe.position.set(0, -0.68, 0.04);
     shoe.castShadow = true;
     pivot.add(shoe);
@@ -89,27 +90,27 @@ export function buildCharacterMesh(appearance, charactersRegistry, options = {})
   bodyRig.add(torsoGroup);
 
   const torsoHeight = outfitDef.style === 'tunic' || outfitDef.style === 'festive' ? 0.62 : 0.54;
-  const torso = new THREE.Mesh(new THREE.BoxGeometry(0.46, torsoHeight, 0.25), topMat);
+  const torso = new THREE.Mesh(softBox(0.46, torsoHeight, 0.25), topMat);
   torso.position.y = outfitDef.style === 'tunic' || outfitDef.style === 'festive' ? -0.02 : 0.02;
   torso.castShadow = true;
   torsoGroup.add(torso);
 
   // Outfit accents (overshirt lapel, festive sampin/trim, sport bib stripe)
   if (outfitDef.style === 'overshirt') {
-    const innerTee = new THREE.Mesh(new THREE.BoxGeometry(0.18, 0.52, 0.265), accentMat);
+    const innerTee = new THREE.Mesh(softBox(0.18, 0.52, 0.265), accentMat);
     innerTee.position.y = 0.02;
     torsoGroup.add(innerTee);
   } else if (outfitDef.style === 'festive') {
-    const sampin = new THREE.Mesh(new THREE.BoxGeometry(0.48, 0.24, 0.27), accentMat);
+    const sampin = new THREE.Mesh(softBox(0.48, 0.24, 0.27), accentMat);
     sampin.position.y = -0.24;
     sampin.castShadow = true;
     torsoGroup.add(sampin);
   } else if (outfitDef.style === 'sport') {
-    const stripe = new THREE.Mesh(new THREE.BoxGeometry(0.47, 0.09, 0.265), accentMat);
+    const stripe = new THREE.Mesh(softBox(0.47, 0.09, 0.265), accentMat);
     stripe.position.y = 0.05;
     torsoGroup.add(stripe);
   } else {
-    const collar = new THREE.Mesh(new THREE.BoxGeometry(0.22, 0.07, 0.26), accentMat);
+    const collar = new THREE.Mesh(softBox(0.22, 0.07, 0.26), accentMat);
     collar.position.y = 0.26;
     torsoGroup.add(collar);
   }
@@ -120,20 +121,20 @@ export function buildCharacterMesh(appearance, charactersRegistry, options = {})
     pivot.position.set(xOffset, 1.24, 0);
 
     const sleeveLen = outfitDef.style === 'tunic' || outfitDef.style === 'festive' || outfitDef.style === 'overshirt' ? 0.44 : 0.22;
-    const sleeve = new THREE.Mesh(new THREE.BoxGeometry(0.14, sleeveLen, 0.15), topMat);
+    const sleeve = new THREE.Mesh(softBox(0.14, sleeveLen, 0.15), topMat);
     sleeve.position.y = -sleeveLen / 2;
     sleeve.castShadow = true;
     pivot.add(sleeve);
 
     const forearmLen = 0.48 - sleeveLen;
     if (forearmLen > 0.02) {
-      const forearm = new THREE.Mesh(new THREE.BoxGeometry(0.12, forearmLen, 0.13), skinMat);
+      const forearm = new THREE.Mesh(softBox(0.12, forearmLen, 0.13), skinMat);
       forearm.position.y = -sleeveLen - forearmLen / 2;
       forearm.castShadow = true;
       pivot.add(forearm);
     }
 
-    const hand = new THREE.Mesh(new THREE.BoxGeometry(0.11, 0.11, 0.11), skinMat);
+    const hand = new THREE.Mesh(softBox(0.11, 0.11, 0.11), skinMat);
     hand.position.y = -0.52;
     pivot.add(hand);
 
@@ -153,17 +154,25 @@ export function buildCharacterMesh(appearance, charactersRegistry, options = {})
   neck.position.y = -0.18;
   headGroup.add(neck);
 
-  const head = new THREE.Mesh(new THREE.BoxGeometry(0.34, 0.34, 0.34), skinMat);
+  const head = new THREE.Mesh(softBox(0.32, 0.356, 0.34, 0.13), skinMat);
   head.castShadow = true;
   headGroup.add(head);
 
   // Minimal expressive eyes + cozy blush
   const eyeMat = makeMat('#1C1C20', 0.3, 0.1);
-  const leftEye = new THREE.Mesh(new THREE.BoxGeometry(0.045, 0.055, 0.02), eyeMat);
+  const leftEye = new THREE.Mesh(softBox(0.045, 0.055, 0.02), eyeMat);
   leftEye.position.set(-0.075, 0.02, 0.172);
   const rightEye = leftEye.clone();
   rightEye.position.x = 0.075;
   headGroup.add(leftEye, rightEye);
+  const mouth = new THREE.Mesh(softBox(0.071,0.014,0.012), makeMat('#73372b'));
+  mouth.position.set(0,-0.079,0.17);
+  headGroup.add(mouth);
+  for (const side of [-1,1]) {
+    const ear = new THREE.Mesh(new THREE.SphereGeometry(0.032,8,6),skinMat);
+    ear.position.set(0.157*side,-0.016,0);
+    headGroup.add(ear);
+  }
 
   // Glasses
   if (glassesDef && glassesDef.id !== 'none' && glassesDef.frameHex) {
@@ -178,13 +187,13 @@ export function buildCharacterMesh(appearance, charactersRegistry, options = {})
     const makeLens = (xPos) => {
       const g = new THREE.Group();
       g.position.set(xPos, 0.02, 0.185);
-      const rim = new THREE.Mesh(new THREE.BoxGeometry(0.11, 0.085, 0.018), frameMat);
-      const glass = new THREE.Mesh(new THREE.BoxGeometry(0.085, 0.06, 0.022), lensMat);
+      const rim = new THREE.Mesh(softBox(0.11, 0.085, 0.018), frameMat);
+      const glass = new THREE.Mesh(softBox(0.085, 0.06, 0.022), lensMat);
       g.add(rim, glass);
       return g;
     };
     headGroup.add(makeLens(-0.08), makeLens(0.08));
-    const bridge = new THREE.Mesh(new THREE.BoxGeometry(0.06, 0.018, 0.018), frameMat);
+    const bridge = new THREE.Mesh(softBox(0.06, 0.018, 0.018), frameMat);
     bridge.position.set(0, 0.03, 0.185);
     headGroup.add(bridge);
   }
@@ -225,12 +234,12 @@ function buildHeadwearGeometry(headGroup, hairDef, hairMat) {
 
   if (id === 'tudung_bawal' || id === 'tudung_shawl' || id === 'sport_hijab') {
     // Full modest tudung hood + shoulder drape
-    const hood = new THREE.Mesh(new THREE.BoxGeometry(0.39, 0.38, 0.37), hairMat);
+    const hood = new THREE.Mesh(softBox(0.39, 0.38, 0.37), hairMat);
     hood.position.set(0, 0.02, -0.025);
     hood.castShadow = true;
     headGroup.add(hood);
 
-    const chinWrap = new THREE.Mesh(new THREE.BoxGeometry(0.37, 0.12, 0.32), hairMat);
+    const chinWrap = new THREE.Mesh(softBox(0.37, 0.12, 0.32), hairMat);
     chinWrap.position.set(0, -0.17, 0.01);
     headGroup.add(chinWrap);
 
@@ -244,9 +253,9 @@ function buildHeadwearGeometry(headGroup, hairDef, hairMat) {
       headGroup.add(drape);
     } else if (id === 'tudung_shawl') {
       // Asymmetric shawl wrap over one shoulder
-      const chestWrap = new THREE.Mesh(new THREE.BoxGeometry(0.42, 0.24, 0.28), hairMat);
+      const chestWrap = new THREE.Mesh(softBox(0.42, 0.24, 0.28), hairMat);
       chestWrap.position.set(0, -0.28, 0.04);
-      const trail = new THREE.Mesh(new THREE.BoxGeometry(0.14, 0.36, 0.16), hairMat);
+      const trail = new THREE.Mesh(softBox(0.14, 0.36, 0.16), hairMat);
       trail.position.set(0.16, -0.36, 0.09);
       trail.rotation.z = -0.12;
       headGroup.add(chestWrap, trail);
@@ -255,7 +264,7 @@ function buildHeadwearGeometry(headGroup, hairDef, hairMat) {
   }
 
   if (id === 'songkok_kopiah') {
-    const hairBack = new THREE.Mesh(new THREE.BoxGeometry(0.35, 0.2, 0.22), makeMat('#2B2624', 0.85));
+    const hairBack = new THREE.Mesh(softBox(0.35, 0.2, 0.22), makeMat('#2B2624', 0.85));
     hairBack.position.set(0, 0.02, -0.08);
     headGroup.add(hairBack);
 
@@ -267,35 +276,35 @@ function buildHeadwearGeometry(headGroup, hairDef, hairMat) {
   }
 
   // Standard hairstyles
-  const cap = new THREE.Mesh(new THREE.BoxGeometry(0.365, 0.12, 0.365), hairMat);
+  const cap = new THREE.Mesh(softBox(0.365, 0.12, 0.365), hairMat);
   cap.position.set(0, 0.16, 0);
   cap.castShadow = true;
   headGroup.add(cap);
 
-  const back = new THREE.Mesh(new THREE.BoxGeometry(0.36, 0.26, 0.14), hairMat);
+  const back = new THREE.Mesh(softBox(0.36, 0.26, 0.14), hairMat);
   back.position.set(0, 0.02, -0.13);
   back.castShadow = true;
   headGroup.add(back);
 
   if (id === 'tapered_fade') {
-    const quiff = new THREE.Mesh(new THREE.BoxGeometry(0.28, 0.09, 0.32), hairMat);
+    const quiff = new THREE.Mesh(softBox(0.28, 0.09, 0.32), hairMat);
     quiff.position.set(0, 0.23, 0.03);
     headGroup.add(quiff);
   } else if (id === 'side_part_crop') {
-    const fringe = new THREE.Mesh(new THREE.BoxGeometry(0.32, 0.09, 0.14), hairMat);
+    const fringe = new THREE.Mesh(softBox(0.32, 0.09, 0.14), hairMat);
     fringe.position.set(0.03, 0.18, 0.13);
     fringe.rotation.z = -0.12;
     headGroup.add(fringe);
   } else if (id === 'layered_bob') {
-    const leftSide = new THREE.Mesh(new THREE.BoxGeometry(0.09, 0.34, 0.26), hairMat);
+    const leftSide = new THREE.Mesh(softBox(0.09, 0.34, 0.26), hairMat);
     leftSide.position.set(-0.185, -0.02, -0.02);
     const rightSide = leftSide.clone();
     rightSide.position.x = 0.185;
-    const lowerBack = new THREE.Mesh(new THREE.BoxGeometry(0.38, 0.22, 0.16), hairMat);
+    const lowerBack = new THREE.Mesh(softBox(0.38, 0.22, 0.16), hairMat);
     lowerBack.position.set(0, -0.14, -0.12);
     headGroup.add(leftSide, rightSide, lowerBack);
   } else if (id === 'high_ponytail') {
-    const pony = new THREE.Mesh(new THREE.BoxGeometry(0.13, 0.32, 0.13), hairMat);
+    const pony = new THREE.Mesh(softBox(0.13, 0.32, 0.13), hairMat);
     pony.position.set(0, 0.05, -0.25);
     pony.rotation.x = 0.38;
     pony.castShadow = true;
@@ -319,10 +328,13 @@ function buildHeadwearGeometry(headGroup, hairDef, hairMat) {
   }
 }
 
-export function animateCharacterMesh(charMesh, timeSec, isWalking = false) {
+export function animateCharacterMesh(charMesh, timeSec, isWalking = false, pose = '') {
   const rig = charMesh?.userData?.rig;
   if (!rig) return;
 
+  rig.bodyRig.rotation.x = 0;
+  rig.bodyRig.position.z = 0;
+  rig.headGroup.rotation.x = 0;
   if (isWalking) {
     const swing = Math.sin(timeSec * 9.5) * 0.55;
     rig.leftLeg.rotation.x = swing;
@@ -337,6 +349,29 @@ export function animateCharacterMesh(charMesh, timeSec, isWalking = false) {
     rig.rightArm.rotation.x *= 0.85;
     rig.bodyRig.position.y = Math.sin(timeSec * 2.4) * 0.015;
     rig.headGroup.rotation.y = Math.sin(timeSec * 1.1) * 0.08;
+  }
+
+  if (!isWalking && pose) {
+    const beat = Math.sin(timeSec * 5);
+    rig.leftLeg.rotation.x = rig.rightLeg.rotation.x = 0;
+    rig.leftArm.rotation.x = rig.rightArm.rotation.x = 0;
+    if (pose === 'sleep') {
+      rig.bodyRig.rotation.x = -Math.PI / 2;
+      rig.bodyRig.position.z = 0.86;
+      rig.bodyRig.position.y = 0.19 + 0.012 * Math.sin(timeSec * 3);
+    } else if (pose === 'sit') {
+      rig.bodyRig.position.y = -0.3;
+      rig.leftLeg.rotation.x = rig.rightLeg.rotation.x = -1.22;
+      rig.leftArm.rotation.x = rig.rightArm.rotation.x = -0.6;
+    } else if (pose === 'eat') {
+      rig.rightArm.rotation.x = -1.8 + beat * 0.64;
+      rig.leftArm.rotation.x = -1.24;
+      rig.headGroup.rotation.x = 0.15 + beat * 0.12;
+    } else if (pose === 'work') {
+      rig.leftArm.rotation.x = -1 + beat * 0.24;
+      rig.rightArm.rotation.x = -1 - beat * 0.24;
+      rig.headGroup.rotation.x = 0.25;
+    }
   }
 
   if (charMesh.userData.plumbob) {

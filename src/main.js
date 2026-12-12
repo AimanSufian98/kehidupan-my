@@ -8,11 +8,15 @@
 import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 
-import { loadSave, persistSave, resetSave } from './save_system.js';
+import { annexDepth } from './interiors.js';
+import { buildDistance, buildInsets, homeView, renderRatio } from './viewport.js';
+import { route, advance, routine } from './navigation.js';
+import { TamanAudio } from './audio.js';
+import { loadSave, persistSave } from './save_system.js';
 import { applyRelationshipDeltas, SimEngine } from './sim_engine.js';
 import { GeminiDirector } from './gemini_director.js';
 import { TamanWorld, WORLD_HUBS } from './world.js';
-import { HOME_ORIGIN, HomeBuilder } from './home_builder.js';
+import { CELL_SIZE, HOME_ORIGIN, HomeBuilder } from './home_builder.js';
 import { animateCharacterMesh, buildCharacterMesh } from './character_builder.js';
 import { HudController } from './hud.js';
 
@@ -20,6 +24,14 @@ async function loadJson(path) {
   const res = await fetch(path);
   if (!res.ok) throw new Error(`Failed to load ${path}: HTTP ${res.status}`);
   return res.json();
+}
+
+async function createRenderer(canvas, portrait = false) {
+  const options = { alpha: portrait, antialias: true, powerPreference: 'high-performance' };
+  const context = canvas.getContext('webgl2', options);
+  if (context) return new THREE.WebGLRenderer({ canvas, context, ...options });
+  const { SoftwareRenderer } = await import('./software_renderer.js');
+  return new SoftwareRenderer(canvas, portrait);
 }
 
 async function boot() {
@@ -34,14 +46,21 @@ async function boot() {
   const registries = { characters, catalog, careers, activities, events };
   const initialState = loadSave();
   const engine = new SimEngine(initialState, registries);
-  const gemini = new GeminiDirector(events);
+  const gemini = new GeminiDirector(events, { proxy: document.querySelector('meta[name="story-worker"]')?.content });
 
   // Three.js Renderer with crisp 200%-capped HiDPI
   const canvas = document.getElementById('scene-canvas');
-  const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' });
-  renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
-  renderer.setSize(window.innerWidth, window.innerHeight, false);
+  const renderer = await createRenderer(canvas);
+  const touch = matchMedia('(pointer: coarse)');
+  function sizeRenderer() {
+    renderer.setPixelRatio(renderRatio(innerWidth, innerHeight, devicePixelRatio, touch.matches));
+    renderer.setSize(innerWidth, innerHeight, false);
+  }
+  sizeRenderer();
   renderer.shadowMap.enabled = true;
+  // Reuse the shadow map between updates on phones.
+  renderer.shadowMap.autoUpdate = !touch.matches;
+  let shadowTime = -1;
   renderer.shadowMap.type = THREE.PCFSoftShadowMap;
   renderer.toneMapping = THREE.ACESFilmicToneMapping;
   renderer.toneMappingExposure = 1.06;
@@ -59,17 +78,20 @@ async function boot() {
   controls.target.copy(WORLD_HUBS.overview.target);
 
   // Build 3D World & Dynamic Home
-  const world = new TamanWorld(scene);
+  const world = new TamanWorld(scene, registries);
   const homeBuilder = new HomeBuilder(scene, catalog);
   homeBuilder.rebuild(engine.state);
 
   // Build Player & NPCs from data/characters.json
   let playerMesh = null;
-  let playerTargetPos = homeBuilder.getHomeEntryWorldPosition();
 
   function spawnPlayer(avatarAppearance) {
     const prevPos = playerMesh ? playerMesh.position.clone() : homeBuilder.getHomeEntryWorldPosition();
-    if (playerMesh) scene.remove(playerMesh);
+    if (playerMesh) {
+      scene.remove(playerMesh);
+      playerMesh.traverse(obj => { obj.geometry?.dispose(); obj.material?.dispose(); });
+    }
+    if (!playerMesh && homeBuilder.currentTier === 1) prevPos.copy(HOME_ORIGIN).add(new THREE.Vector3(0.7,0,0.52));
     playerMesh = buildCharacterMesh(avatarAppearance, characters, {
       isPlayer: true,
       label: avatarAppearance.name || 'Player'
@@ -89,28 +111,223 @@ async function boot() {
     mesh.userData.interactType = 'npc';
     mesh.userData.npcId = npc.id;
     scene.add(mesh);
-    npcMeshes.push({ def: npc, mesh });
+    const bubble = document.createElement('span');
+    bubble.className = 'greeting';
+    document.body.append(bubble);
+    npcMeshes.push({ def: npc, mesh, bubble });
+  }
+
+  // Reuse one small canvas and render only when an outfit changes.
+  let portrait;
+  async function previewAvatar(appearance, container) {
+    if (!portrait) {
+      portrait = await createRenderer(document.createElement('canvas'), true);
+      portrait.setSize(260, 332, false);
+      portrait.domElement.setAttribute('aria-label', 'Current character appearance');
+    }
+    const stage = new THREE.Scene();
+    const lens = new THREE.OrthographicCamera(-0.83, 0.83, 1.06, -1.06, 0.1, 12);
+    lens.position.set(1.15, 1.28, 4);
+    lens.lookAt(0, 0.91, 0);
+    const key = new THREE.DirectionalLight(0xfff0d4, 2.1);
+    key.position.set(2.5, 4, 3);
+    const model = buildCharacterMesh(appearance, characters, {});
+    stage.add(new THREE.HemisphereLight(0xfff9ea, 0xeed5c1, 1.7), key, model);
+    container.append(portrait.domElement);
+    portrait.render(stage, lens);
+    model.traverse(obj => { obj.geometry?.dispose(); obj.material?.dispose(); });
   }
 
   // Camera Smooth Focus State
   let camAnim = null;
+  let focused = 'home';
+  let room = null;
   function focusCamera(hubKey) {
+    document.querySelectorAll('.cam-btn').forEach(b => b.classList.toggle('active', b.dataset.cam === hubKey));
+    focused = hubKey;
+    const selected = document.querySelector('.cam-btn.active');
+    selected?.scrollIntoView({ block: 'nearest', inline: 'nearest' });
     const preset = WORLD_HUBS[hubKey] || WORLD_HUBS.overview;
     camAnim = {
       camGoal: preset.cam.clone(),
       targetGoal: preset.target.clone(),
       alpha: 0
     };
+    if (hubKey === 'home') {
+      const tier = homeBuilder.currentTier;
+      const extension = tier === 1 ? annexDepth : 0;
+      const view = homeView(innerWidth,innerHeight,frameViewport(),homeBuilder.gridWidth * CELL_SIZE,
+        extension, tier === 3 ? 5.2 : 3, camera.fov);
+      camAnim.targetGoal.copy(HOME_ORIGIN);
+      camAnim.targetGoal.y = homeBuilder.floorElevation + view.centre;
+      camAnim.targetGoal.z -= extension / 2;
+      camAnim.camGoal.set(view.x,view.y,view.z).add(camAnim.targetGoal);
+    }
+    if (hubKey === 'market' && camera.aspect < 0.9) {
+      camAnim.targetGoal.z = engine.state.seasonEvent ? 12.9 : 10.75;
+      camAnim.camGoal.set(-11, 16, camAnim.targetGoal.z + 16);
+    }
   }
 
   // Build Mode State
-  let buildCatalogId = null;
+  const sound = new TamanAudio(document.getElementById('btn-sound'), document.getElementById('volume'));
+  let previousBalance = engine.state.ringgit;
+  let build = null;
+
+  function preview(tile) {
+    build.tile = tile;
+    const { item, rot, uid } = build;
+    const check = tile && engine.canPlaceItem(item.id, tile.gx, tile.gz, rot, uid);
+    homeBuilder.updateGhostPreview(tile && item, tile?.gx, tile?.gz, check?.ok, rot);
+    hud.setBuildBanner(build, check?.ok);
+    return check;
+  }
+
+  function finishEdit(result) {
+    if (!result.ok) return hud.toast(result.reason, 'warn');
+    hud.cb.onCancelBuildMode();
+    homeBuilder.rebuildFurniture(engine.state.placedItems);
+    saveNow();
+    hud.renderHud();
+    hud.toast(result.message);
+  }
   let simSpeed = 1;
   let simAccumulatorSec = 0;
   let eventLoading = false;
 
+  let path = [];
+  let action = null;
+  const progress = document.createElement('progress');
+  progress.className = 'action-progress';
+  progress.hidden = true;
+  document.body.append(progress);
+  const projected = new THREE.Vector3();
+  function overhead(el, mesh, height) {
+    projected.copy(mesh.position);
+    projected.y += height;
+    projected.project(camera);
+    el.hidden = projected.z > 1 || projected.z < -1;
+    el.style.transform = `translate(-50%, -100%) translate(${(projected.x + 1) * innerWidth / 2}px, ${(1 - projected.y) * innerHeight / 2}px)`;
+  }
+
+  function obstacles() {
+    return [...world.obstacles, ...homeBuilder.obstacles()];
+  }
+
+  function travel(destination, task = null) {
+    if (action) return hud.toast('Finish your current action first.');
+    path = route(playerMesh.position, destination, obstacles());
+    action = task;
+    if (!task) {
+      if (!simSpeed && path.length) document.querySelector('[data-speed="1"]').click();
+      return;
+    }
+    hud.closeDrawer();
+    task.elapsed = 0;
+    task.duration = Math.max(1.1, Math.min(4.5, (task.minutes || 30) / 30));
+    progress.setAttribute('aria-label', task.label);
+    if (!simSpeed) document.querySelector('[data-speed="1"]').click();
+    hud.toast(task.label);
+    if (task.hub) focusCamera(task.hub);
+    if (task.hub === 'market') {
+      camAnim.targetGoal.z = destination.z;
+      camAnim.camGoal.z = destination.z + 4;
+    }
+  }
+
+  function tickEffects(info) {
+    if (info?.weatherChanged && info.weather === 'tropical_rain') {
+      hud.toast('⛈️ Tropical rain in Klang Valley! Delivery surge active.');
+    }
+    if (!info?.dayRolled) return;
+    saveNow();
+    if (info.billed) {
+      hud.toast('Weekly rent, TNB and Wi-Fi are due.', 'warn');
+      hud.openBills();
+    } else if (engine.state.activeArcs[0]?.nextDay <= engine.state.day ||
+      engine.state.day - engine.state.lastGeminiEventDay >= 2) {
+      hud.cb.onTriggerStoryEvent();
+    }
+  }
+
+  function updatePeople(delta, elapsed) {
+    const running = !document.hidden && !room && !build && hud.el.modalBackdrop.classList.contains('hidden');
+    const speed = running ? simSpeed : 0;
+    advance(playerMesh, path, speed * delta * 7);
+    const arrived = !path.length && action;
+    playerMesh.position.y = homeBuilder.heightAt(playerMesh.position);
+    progress.hidden = true;
+    if (arrived) {
+      if (action.faceWall) playerMesh.rotation.y = Math.PI;
+      if (action.hub === 'market') playerMesh.rotation.y = -Math.PI / 2;
+      action.elapsed += delta * speed;
+      if (action.furniture) {
+        const item = action.furniture;
+        playerMesh.rotation.y = item.rotation.y + (action.pose === 'work' || action.pose === 'eat' ? Math.PI : 0);
+        if (action.pose === 'sleep') playerMesh.position.y += 0.57;
+        if (action.pose === 'sit') playerMesh.position.y += 0.1;
+      }
+      progress.value = Math.min(1, action.elapsed / action.duration);
+      overhead(progress, playerMesh, 2.65);
+      if (progress.value >= 1) {
+        const done = action;
+        action = null;
+        progress.hidden = true;
+        const result = done.finish();
+        if (result?.ok) {
+          if (done.meow) sound.meow();
+          saveNow();
+          hud.renderHud();
+          hud.toast(result.message);
+          tickEffects(result.tickInfo);
+        } else if (result?.reason) hud.toast(result.reason, 'warn');
+        if (done.furniture) {
+          const exit = homeBuilder.currentTier === 1 ? HOME_ORIGIN : homeBuilder.getHomeEntryWorldPosition();
+          path = route(playerMesh.position, exit, obstacles());
+        }
+      }
+    }
+    animateCharacterMesh(playerMesh, elapsed, path.length > 0 && speed > 0, arrived && action?.pose);
+
+    const occupied = {};
+    for (const [i, npc] of npcMeshes.entries()) {
+      const home = engine.state.household.companion?.npcId === npc.def.id &&
+        (engine.state.timeMinutes >= 1140 || engine.state.timeMinutes < 420);
+      const slot = home ? { hub: 'home', greeting: 'Welcome home!' } : routine(npc.def, engine.state.timeMinutes);
+      npc.hub = slot.hub;
+      const count = occupied[slot.hub] || 0;
+      occupied[slot.hub] = count + 1;
+      const key = slot.hub + count;
+      if (npc.key !== key) {
+        const goal = WORLD_HUBS[slot.hub].pos.clone();
+        goal.x += count ? 1.6 : -0.65;
+        npc.path = route(npc.mesh.position, goal, obstacles());
+        if (!npc.key && npc.path.length) {
+          const end = npc.path.at(-1);
+          npc.mesh.position.set(end.x, 0, end.z);
+          npc.path = [];
+        }
+        npc.key = key;
+        npc.bubble.textContent = `${npc.def.name} · ${slot.greeting}`;
+      }
+      advance(npc.mesh, npc.path, speed * delta * 2.4);
+      npc.mesh.position.y = homeBuilder.heightAt(npc.mesh.position);
+      animateCharacterMesh(npc.mesh, elapsed + i * 1.4, npc.path.length > 0 && speed > 0);
+      npc.bubble.hidden = true;
+      const clear = !action || playerMesh.position.distanceTo(npc.mesh.position) > 3.6;
+      if (clear && !build && !npc.path.length && (camera.position.distanceTo(npc.mesh.position) < 24 ||
+        Math.floor(elapsed / 4) % npcMeshes.length === i)) overhead(npc.bubble, npc.mesh, 2.05 + count * 0.95);
+    }
+  }
+
+  let storageWarning = false;
   function saveNow() {
-    persistSave(engine.state);
+    if (engine.state.ringgit > previousBalance) sound.coins();
+    previousBalance = engine.state.ringgit;
+    if (!persistSave(engine.state) && !storageWarning) {
+      storageWarning = true;
+      hud.toast('Autosave unavailable. Export your game in Settings before leaving.', 'warn');
+    }
   }
 
   const hud = new HudController({
@@ -122,9 +339,7 @@ async function boot() {
       onSetSpeed: (spd) => {
         simSpeed = spd;
       },
-      onPreviewAvatar: (draft) => {
-        spawnPlayer(draft);
-      },
+      onPreviewAvatar: previewAvatar,
       onSaveAvatar: (draft) => {
         engine.updateAvatar(draft);
         spawnPlayer(engine.state.avatar);
@@ -132,7 +347,21 @@ async function boot() {
         hud.renderHud();
         hud.toast(`Welcome to the Taman, ${engine.state.avatar.name}!`);
       },
+      onHousehold: (role, id) => {
+        const result = engine.changeHousehold(role, id);
+        if (role === 'adopt' && result.ok) sound.meow();
+        hud.toast(result.message || result.reason);
+        saveNow();
+        hud.renderHud();
+      },
+      onPayBills: () => {
+        const result = engine.payBills();
+        hud.toast(result.message || result.reason);
+        saveNow();
+        hud.renderHud();
+      },
       onUpgradeHome: () => {
+        if (action) return hud.toast('Finish your current action first.');
         const res = engine.upgradeHome();
         if (!res.ok) {
           hud.toast(res.reason, 'warn');
@@ -144,63 +373,104 @@ async function boot() {
         hud.renderHud();
         hud.toast(res.message);
       },
-      onStartBuildMode: (catalogId) => {
-        const def = catalog.items.find((i) => i.id === catalogId);
-        if (!def) return;
-        buildCatalogId = catalogId;
+      onStartBuildMode: (catalogId, placed) => {
+        if (action) return hud.toast('Finish your current action first.');
+        path = [];
+        const item = catalog.items.find(i => i.id === catalogId);
+        if (!item) return;
+        build = { item, uid: placed?.uid ?? null, rot: placed?.rot ?? 0 };
+        for (const mesh of homeBuilder.interactiveFurniture) mesh.visible = mesh.userData.uid !== build.uid;
         homeBuilder.setBuildModeVisible(true);
-        hud.setBuildBanner(def.name);
+        preview(placed ? { gx: placed.gx, gz: placed.gz } : null);
         hud.closeDrawer();
-        focusCamera('home');
+        frameBuild();
       },
       onCancelBuildMode: () => {
-        buildCatalogId = null;
+        build = null;
+        for (const mesh of homeBuilder.interactiveFurniture) mesh.visible = true;
         homeBuilder.setBuildModeVisible(false);
         hud.setBuildBanner(null);
+        frameViewport();
+        focusCamera('home');
+        hud.showTooltip(null);
       },
-      onWorkCareer: (careerId) => {
-        const res = engine.workCareer(careerId);
-        if (!res.ok) {
-          hud.toast(res.reason, 'warn');
-          return;
+      onRotate: () => {
+        if (!build) return;
+        build.rot = (build.rot + 1) % 4;
+        preview(build.tile);
+      },
+      onConfirm: () => {
+        if (!build?.tile) return;
+        const { item, uid, rot, tile: { gx, gz } } = build;
+        finishEdit(uid ? engine.moveItem(uid, gx, gz, rot) : engine.placeItem(item.id, gx, gz, rot));
+      },
+      onSell: uid => action ? hud.toast('Finish your current action first.') : finishEdit(engine.sellItem(uid)),
+      onUseItem: uid => {
+        const mesh = homeBuilder.interactiveFurniture.find(m => m.userData.uid === uid);
+        if (!mesh) return;
+        const item = catalog.items.find(i => i.id === mesh.userData.catalogId);
+        const use = item.interaction;
+        const pose = use.pose || ({ sleep: 'sleep', decor: 'sit', kitchen: 'eat' }[item.category] || 'work');
+        const target = mesh.position.clone().add(HOME_ORIGIN);
+        if (pose !== 'sleep' && !['sofa', 'chair', 'mat'].includes(item.meshType)) {
+          target.add(new THREE.Vector3(0, 0, 1).applyQuaternion(mesh.quaternion));
         }
-        const hub = WORLD_HUBS[res.job.locationHub];
-        if (hub) playerTargetPos = hub.pos.clone();
-        saveNow();
-        hud.renderHud();
-        hud.toast(res.message);
+        travel(target, {
+          hub: 'home', label: use.label, pose, furniture: mesh, minutes: use.durationMin,
+          finish: () => engine.interactWithPlacedItem(uid)
+        });
       },
-      onPerformActivity: (activityId) => {
-        const res = engine.performActivity(activityId);
-        if (!res.ok) {
-          hud.toast(res.reason, 'warn');
-          return;
-        }
-        const hub = WORLD_HUBS[res.activity.hub];
-        if (hub) playerTargetPos = hub.pos.clone();
-        saveNow();
-        hud.renderHud();
-        hud.toast(res.message);
+      onWorkCareer: careerId => {
+        const { ok, job, reason } = engine.canWorkCareer(careerId);
+        if (!ok) return hud.toast(reason, 'warn');
+        travel(WORLD_HUBS[job.locationHub].pos, {
+          hub: job.locationHub, label: job.title, minutes: job.durationMin, pose: 'work',
+          finish: () => engine.workCareer(careerId)
+        });
       },
-      onChatNpc: async (npcId) => {
-        const npc = characters.npcs.find((n) => n.id === npcId);
-        if (!npc) return;
-        playerTargetPos = new THREE.Vector3(npc.position[0], 0, npc.position[2] + 1.1);
-        hud.toast(`Walking over to chat with ${npc.name}...`);
+      onPerformActivity: (activityId, destination) => {
+        const act = activities.activities.find(a => a.id === activityId);
+        if (!act) return;
+        const cat = activityId === 'pet_taman_cat';
+        const stall = world.stalls.find(s => s.userData.activity === activityId && s.visible);
+        const fixed = homeBuilder.getTierDef(engine.state.homeTier).fixtures?.find(f => f.activity === activityId);
+        const fixturePos = fixed && HOME_ORIGIN.clone().add(new THREE.Vector3(fixed.position[0],0,fixed.position[1]));
+        const target = destination || fixturePos || stall?.userData.destination || (cat && world.cats[0].mesh.position) || WORLD_HUBS[act.hub].pos;
+        travel(target, {
+          hub: cat && engine.state.household.oyen ? 'home' : act.hub, label: act.shortLabel, pose: act.pose, faceWall: !!fixed, minutes: act.durationMin, meow: cat,
+          finish: () => engine.performActivity(activityId)
+        });
+      },
+      onChatNpc: npcId => {
+        const person = npcMeshes.find(n => n.def.id === npcId);
+        if (!person) return;
+        const target = person.mesh.position.clone();
+        target.z += 1;
+        travel(target, {
+          hub: person.hub, label: `Chat with ${person.def.name}`,
+          pose: 'sit', finish: () => { hud.cb.onDialogue(person.def, engine.state); }
+        });
+      },
+      onDialogue: async (npc, state) => {
         const tierName = engine.getHomeTierDef().name;
         const dialogue = await gemini.generateNeighbourDialogue(npc, engine.state, tierName);
+        if (state !== engine.state || room || build || !hud.el.modalBackdrop.classList.contains('hidden')) return;
         applyRelationshipDeltas(engine.state, { [npc.id]: dialogue.relationshipDelta });
         engine.state.needs.social = Math.min(100, engine.state.needs.social + 10);
         saveNow();
         hud.renderHud();
         hud.openDialogueModal(npc, dialogue);
       },
-      onTriggerStoryEvent: async () => {
-        if (eventLoading) return;
+      onTriggerStoryEvent: async (chapter = false) => {
+        if (eventLoading || action) return;
         eventLoading = true;
         hud.toast(gemini.hasApiKey() ? '✨ Asking Gemini Storyteller for a Malaysian moment...' : '📖 Drawing a Malaysian Taman event...');
         try {
-          const ev = await gemini.generateLifeEvent(engine.state, engine.getHomeTierDef().name);
+          const state = engine.state;
+          const ev = chapter ? await gemini.chapter(state) :
+            await gemini.generateLifeEvent(state, engine.getHomeTierDef().name);
+          if (!ev) return;
+          if (state !== engine.state || room || build || !hud.el.modalBackdrop.classList.contains('hidden')) return;
           hud.openEventModal(ev);
         } finally {
           eventLoading = false;
@@ -215,29 +485,97 @@ async function boot() {
         }
       },
       onImportSave: (importedState) => {
+        path = [];
+        action = null;
+        pauseAtCheckpoint();
+        previousBalance = importedState.ringgit;
+        hud.closeDrawer();
         engine.state = importedState;
         engine.syncEnvironment();
         homeBuilder.rebuild(engine.state);
         spawnPlayer(engine.state.avatar);
+        playerMesh.position.copy(HOME_ORIGIN).add(new THREE.Vector3(0.7,0,0.52));
         saveNow();
         hud.renderHud();
+        focusCamera('home');
         hud.toast(`Loaded save from Day ${engine.state.day}!`);
-      },
-      onResetSave: () => {
-        engine.state = resetSave();
-        engine.syncEnvironment();
-        homeBuilder.rebuild(engine.state);
-        spawnPlayer(engine.state.avatar);
-        hud.renderHud();
-        hud.toast('Started a fresh Kehidupan MY save.');
       }
     }
   });
+
+  const header = document.querySelector('.top-bar');
+  const footer = document.querySelector('.bottom-hud');
+  const tourBar = document.querySelector('.room-tour');
+  function viewRoom(zone) {
+    room = zone;
+    document.body.classList.toggle('touring', !!zone);
+    hud.closeDrawer();
+    hud.showTooltip(null);
+    if (!zone) {
+      controls.minDistance = 7;
+      focusCamera('home');
+      return;
+    }
+    controls.minDistance = 2.8;
+    const studio = homeBuilder.currentTier === 1;
+    tourBar.querySelectorAll('[data-room]').forEach(button => {
+      button.hidden = !studio && button.dataset.room !== 'lounge';
+      button.classList.toggle('active',button.dataset.room === zone);
+    });
+    const available = innerHeight - frameViewport();
+    const [x,z,span] = zone === 'lounge' ? [-0.58,0.47,5.6] :
+      zone === 'kitchen' ? [-1.21,-4.48,3.95] : [1.78,-4.46,2.96];
+    const targetGoal = HOME_ORIGIN.clone().add(new THREE.Vector3(x,homeBuilder.floorElevation+1,z));
+    const vector = new THREE.Vector3(zone === 'bath' ? 0.5 : 0.34,0.52,1);
+    const scale = Math.max(span/innerWidth, (zone === 'lounge' ? 4.5 : 3.65)/available);
+    vector.setLength(0.5*innerHeight*scale/Math.tan(camera.fov*Math.PI/360));
+    camAnim = { camGoal: targetGoal.clone().add(vector), targetGoal, alpha:0 };
+  }
+  document.getElementById('interiors').onclick = () => viewRoom('lounge');
+  document.getElementById('exit-tour').onclick = () => viewRoom(null);
+  for (const btn of tourBar.querySelectorAll('[data-room]')) btn.onclick = () => viewRoom(btn.dataset.room);
+  function frameViewport() {
+    const { top, bottom } = build
+      ? buildInsets(innerHeight, hud.el.buildBanner.getBoundingClientRect())
+      : room ? { top: tourBar.getBoundingClientRect().bottom, bottom: 0 }
+      : { top: header.getBoundingClientRect().bottom, bottom: innerHeight - footer.getBoundingClientRect().top };
+    // Shift only the optical centre. Raycasts still use the entire canvas.
+    camera.setViewOffset(innerWidth, innerHeight, 0, (bottom - top) / 2, innerWidth, innerHeight);
+    return top + bottom;
+  }
+
+  function frameBuild() {
+    const insets = frameViewport();
+    const distance = buildDistance(innerWidth, innerHeight, insets, homeBuilder.gridWidth * CELL_SIZE, camera.fov);
+    const targetGoal = HOME_ORIGIN.clone();
+    targetGoal.y = homeBuilder.floorElevation;
+    const camGoal = new THREE.Vector3(0.12, 0.92, 0.4).setLength(distance).add(targetGoal);
+    camAnim = { camGoal, targetGoal, alpha: 0 };
+  }
+  new ResizeObserver(() => {
+    if (!room && !build && focused === 'home') focusCamera('home');
+    else frameViewport();
+  }).observe(footer);
+  new ResizeObserver(frameViewport).observe(header);
+  focusCamera('home');
+  camera.position.copy(camAnim.camGoal);
+  controls.target.copy(camAnim.targetGoal);
+  camAnim = null;
+
+  // Resume only on request. A restored clock must not advance while the
+  // player is checking the room or reading the playbook.
+  function pauseAtCheckpoint() {
+    simAccumulatorSec = 0;
+    document.querySelector('[data-speed="0"]').click();
+  }
+  pauseAtCheckpoint();
 
   // Expose debug hook for automated browser verification
   window.__KEHIDUPAN_MY__ = {
     engine,
     hud,
+    camera, homeBuilder, sound, world, npcMeshes,
+    getAction: () => action?.pose,
     focusCamera,
     getState: () => engine.state
   };
@@ -245,7 +583,7 @@ async function boot() {
   // Raycasting for Hover, Build Mode Placement & 3D World Interactions
   const raycaster = new THREE.Raycaster();
   const pointer = new THREE.Vector2();
-  let pointerDownPos = { x: 0, y: 0 };
+  let pointerDownPos = null;
 
   function updatePointer(e) {
     const rect = canvas.getBoundingClientRect();
@@ -266,23 +604,20 @@ async function boot() {
     updatePointer(e);
     raycaster.setFromCamera(pointer, camera);
 
-    if (buildCatalogId && homeBuilder.floorHitMesh) {
-      const hits = raycaster.intersectObject(homeBuilder.floorHitMesh, false);
-      if (hits.length > 0) {
-        const { gx, gz } = homeBuilder.worldToGrid(hits[0].point);
-        const check = engine.canPlaceItem(buildCatalogId, gx, gz);
-        const def = catalog.items.find((i) => i.id === buildCatalogId);
-        homeBuilder.updateGhostPreview(def, gx, gz, check.ok);
-        hud.showTooltip(check.ok ? `Click to place ${def.name} (-RM ${def.cost})` : check.reason, e.clientX, e.clientY);
-      } else {
-        homeBuilder.updateGhostPreview(null, 0, 0, false);
-        hud.showTooltip(null);
-      }
+    if (pointerDownPos && Math.hypot(e.clientX - pointerDownPos.x, e.clientY - pointerDownPos.y) > 7) {
+      pointerDownPos = null;
+    }
+    if (room || e.pointerType === 'touch' || e.buttons) return;
+    if (build) {
+      const [hit] = raycaster.intersectObject(homeBuilder.floorHitMesh, false);
+      const check = preview(hit ? homeBuilder.worldToGrid(hit.point) : null);
+      hud.showTooltip(check?.ok ? 'Click to place' : check?.reason, e.clientX, e.clientY);
       return;
     }
 
     const targets = [
       ...homeBuilder.interactiveFurniture,
+      ...Object.values(homeBuilder.fixtures).filter(group => group.isGroup),
       ...npcMeshes.map((n) => n.mesh),
       ...world.interactiveHubs
     ];
@@ -300,52 +635,41 @@ async function boot() {
   });
 
   canvas.addEventListener('pointerdown', (e) => {
-    pointerDownPos = { x: e.clientX, y: e.clientY };
+    pointerDownPos = e.isPrimary ? { x: e.clientX, y: e.clientY, type: e.pointerType } : null;
+    focused = null;
     camAnim = null; // Let user take over OrbitControls smoothly
   });
 
-  canvas.addEventListener('pointerup', (e) => {
+  canvas.addEventListener('pointercancel', () => { pointerDownPos = null; });
+  canvas.addEventListener('click', (e) => {
+    if (room || !pointerDownPos) return;
     const moved = Math.hypot(e.clientX - pointerDownPos.x, e.clientY - pointerDownPos.y);
     if (moved > 6) return; // Ignore orbit drags
 
     updatePointer(e);
     raycaster.setFromCamera(pointer, camera);
 
-    // Build mode placement click
-    if (buildCatalogId && homeBuilder.floorHitMesh) {
-      const hits = raycaster.intersectObject(homeBuilder.floorHitMesh, false);
-      if (hits.length > 0) {
-        const { gx, gz } = homeBuilder.worldToGrid(hits[0].point);
-        const res = engine.placeItem(buildCatalogId, gx, gz, 0);
-        if (!res.ok) {
-          hud.toast(res.reason, 'warn');
-          return;
-        }
-        homeBuilder.rebuildFurniture(engine.state.placedItems);
-        buildCatalogId = null;
-        homeBuilder.setBuildModeVisible(false);
-        hud.setBuildBanner(null);
-        saveNow();
-        hud.renderHud();
-        hud.toast(res.message);
-      }
+    hud.showTooltip(null);
+    if (build) {
+      const [hit] = raycaster.intersectObject(homeBuilder.floorHitMesh, false);
+      if (!hit) return;
+      const check = preview(homeBuilder.worldToGrid(hit.point));
+      if (!check.ok) return hud.toast(check.reason, 'warn');
+      if (pointerDownPos.type === 'mouse') hud.cb.onConfirm();
       return;
     }
 
-    // 1. Check home furniture click
-    const furnHits = raycaster.intersectObjects(homeBuilder.interactiveFurniture, true);
-    if (furnHits.length > 0) {
-      const owner = findInteractiveOwner(furnHits[0].object);
-      if (owner?.userData?.uid) {
-        const res = engine.interactWithPlacedItem(owner.userData.uid);
-        playerTargetPos = HOME_ORIGIN.clone().add(new THREE.Vector3(0, 0, 2.2));
-        if (res.ok) {
-          saveNow();
-          hud.renderHud();
-          hud.toast(res.message);
-        } else {
-          hud.toast(res.reason, 'warn');
-        }
+    const [furniture] = raycaster.intersectObjects(homeBuilder.interactiveFurniture, true);
+    if (furniture) {
+      const { uid, catalogId } = findInteractiveOwner(furniture.object).userData;
+      hud.selectFurniture(engine.state.placedItems.find(p => p.uid === uid), catalog.items.find(i => i.id === catalogId));
+      return;
+    }
+
+    for (const fixed of homeBuilder.getTierDef(engine.state.homeTier).fixtures || []) {
+      const group = homeBuilder.fixtures[fixed.zone];
+      if (group && raycaster.intersectObject(group,true).length) {
+        hud.cb.onPerformActivity(fixed.activity);
         return;
       }
     }
@@ -364,10 +688,19 @@ async function boot() {
     const hubHits = raycaster.intersectObjects(world.interactiveHubs, true);
     if (hubHits.length > 0) {
       const owner = findInteractiveOwner(hubHits[0].object);
+      if (owner?.userData.activity) {
+        const act = activities.activities.find(a => a.id === owner.userData.activity);
+        hud.openModal(act.shortLabel, `<p>Pasar Malam · ${act.durationMin} min</p>
+          <button id="order" class="primary-btn">Visit · RM ${act.costRinggit}</button>`);
+        document.getElementById('order').onclick = () => {
+          hud.closeModal();
+          hud.cb.onPerformActivity(act.id);
+        };
+        return;
+      }
+      if (owner?.userData.cat) return hud.cb.onPerformActivity('pet_taman_cat', owner.position);
       const hubId = owner?.userData?.hubId;
       if (hubId) {
-        const hubPos = WORLD_HUBS[hubId]?.pos;
-        if (hubPos) playerTargetPos = hubPos.clone();
         const hubDefaultAct = {
           mamak: 'tapau_nasi_lemak',
           kopitiam: 'kopitiam_breakfast',
@@ -391,18 +724,16 @@ async function boot() {
       const gHits = raycaster.intersectObject(world.groundMesh, false);
       if (gHits.length > 0) {
         const p = gHits[0].point;
-        playerTargetPos = new THREE.Vector3(
-          Math.max(-24, Math.min(24, p.x)),
-          0,
-          Math.max(-18, Math.min(22, p.z))
-        );
+        travel(p);
       }
     }
   });
 
   window.addEventListener('keydown', (e) => {
+    if (build && e.key.toLowerCase() === 'r' && !e.repeat && !e.ctrlKey && !e.metaKey) hud.cb.onRotate();
     if (e.key === 'Escape') {
-      if (buildCatalogId) {
+      if (room) return viewRoom(null);
+      if (build) {
         hud.cb.onCancelBuildMode();
       } else {
         hud.closeModal();
@@ -412,10 +743,22 @@ async function boot() {
   });
 
   window.addEventListener('resize', () => {
-    camera.aspect = window.innerWidth / window.innerHeight;
-    camera.updateProjectionMatrix();
-    renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
-    renderer.setSize(window.innerWidth, window.innerHeight, false);
+    sizeRenderer();
+    if (build) frameBuild();
+    else if (room) viewRoom(room);
+    else if (focused === 'home') focusCamera('home');
+    else frameViewport();
+  });
+
+  // Mobile browsers can discard a background tab before the next autosave.
+  window.addEventListener('pagehide', saveNow);
+  document.addEventListener('visibilitychange', () => {
+    if (document.hidden) {
+      saveNow();
+      sound.ctx?.suspend().catch(() => {});
+    } else if (sound.ctx?.state === 'suspended') {
+      sound.ctx.resume().catch(() => {});
+    }
   });
 
   // Main Animation & Simulation Loop
@@ -426,6 +769,9 @@ async function boot() {
     requestAnimationFrame(animate);
     const delta = Math.min(clock.getDelta(), 0.1);
     const elapsed = clock.elapsedTime;
+    // Keep the last rendered frame behind dialogs. The avatar preview owns
+    // its own canvas and only needs to render when its options change.
+    if (!hud.el.modalBackdrop.classList.contains('hidden') && !camAnim) return;
 
     // Smooth camera focus transition
     if (camAnim) {
@@ -439,24 +785,20 @@ async function boot() {
     controls.update();
 
     // Advance simulation clock (1 real second = 3 in-game minutes at 1x)
-    if (simSpeed > 0) {
+    if (!document.hidden && simSpeed > 0 && !room && !build && !action && hud.el.modalBackdrop.classList.contains('hidden')) {
       simAccumulatorSec += delta * simSpeed;
       if (simAccumulatorSec >= 1.0) {
         const steps = Math.floor(simAccumulatorSec);
         simAccumulatorSec -= steps;
+        const before = engine.condition;
         const tickInfo = engine.tick(steps * 3);
-        hud.renderHud();
+        // Keep the same buttons under the finger as the clock advances.
+        hud.renderHud(tickInfo.dayRolled || tickInfo.weatherChanged || before !== engine.condition);
+        if (engine.condition && before !== engine.condition) {
+          hud.toast(engine.condition + ' · Free food and rest in Taman Rituals.', 'warn');
+        }
 
-        if (tickInfo.weatherChanged && tickInfo.weather === 'tropical_rain') {
-          hud.toast('⛈️ 4:00 PM Tropical Rainstorm rolled into Klang Valley! Delivery rain surge active.');
-        }
-        if (tickInfo.dayRolled) {
-          saveNow();
-          // Periodically fire dynamic story event every 2 days
-          if (engine.state.day - (engine.state.lastGeminiEventDay || 0) >= 2 && !eventLoading) {
-            hud.cb.onTriggerStoryEvent();
-          }
-        }
+        tickEffects(tickInfo);
       }
     }
 
@@ -466,34 +808,23 @@ async function boot() {
       saveNow();
     }
 
-    // Move & animate player avatar smoothly toward click target
-    if (playerMesh && playerTargetPos) {
-      const dx = playerTargetPos.x - playerMesh.position.x;
-      const dz = playerTargetPos.z - playerMesh.position.z;
-      const dist = Math.hypot(dx, dz);
-      const isWalking = dist > 0.16;
-      if (isWalking) {
-        const step = Math.min(dist, delta * 5.2);
-        playerMesh.position.x += (dx / dist) * step;
-        playerMesh.position.z += (dz / dist) * step;
-        playerMesh.rotation.y = Math.atan2(dx, dz);
-      }
-      animateCharacterMesh(playerMesh, elapsed, isWalking);
-    }
-
-    // Animate NPCs idle gently
-    for (let i = 0; i < npcMeshes.length; i++) {
-      animateCharacterMesh(npcMeshes[i].mesh, elapsed + i * 1.4, false);
-    }
-
+    updatePeople(delta, elapsed);
+    sound.update(engine.state.weather, controls.target.distanceTo(WORLD_HUBS.mamak.target) < 9 ||
+      playerMesh.position.distanceTo(WORLD_HUBS.mamak.pos) < 5);
     homeBuilder.animate(delta);
     world.updateFromState(engine.state, homeBuilder, delta, elapsed);
+    if (!renderer.shadowMap.autoUpdate && elapsed >= shadowTime) {
+      renderer.shadowMap.needsUpdate = true;
+      shadowTime = elapsed + 0.1;
+    }
     renderer.render(scene, camera);
   }
 
   animate();
+  document.getElementById('boot-status').remove();
 }
 
 boot().catch((err) => {
+  document.getElementById('boot-status').textContent = 'Could not load the Taman. Check your connection and reload.';
   console.error('Kehidupan MY boot error:', err);
 });
