@@ -1,4 +1,129 @@
 {
+  "arcs": [
+    {
+      "id": "gerai",
+      "chapters": [
+        {
+          "title": "One empty gerai",
+          "description": "Aina has a market permit for three days. The neighbouring stall just cancelled. What will you sell together?",
+          "tag": "neighbour",
+          "choices": [
+            {
+              "label": "Try pandan waffles",
+              "outcomeText": "You borrow an iron and start testing batter.",
+              "effects": {
+                "ringgit": -18,
+                "skills": {
+                  "cooking": 12
+                }
+              }
+            },
+            {
+              "label": "Print a Taman zine",
+              "outcomeText": "Mei Ling drops off sketches of the shoplots.",
+              "effects": {
+                "needs": {
+                  "energy": -9
+                },
+                "skills": {
+                  "hustle": 9
+                }
+              }
+            }
+          ]
+        },
+        {
+          "branches": [
+            {
+              "title": "A queue in the rain",
+              "description": "Your pandan waffles are a hit, but the canopy leaks over the queue. How will you keep the orders moving?",
+              "tag": "neighbour",
+              "choices": [
+                {
+                  "label": "Share the next canopy",
+                  "outcomeText": "You give the satay crew a plate in thanks.",
+                  "effects": {
+                    "ringgit": 48,
+                    "relationships": {
+                      "aina": 7
+                    }
+                  }
+                },
+                {
+                  "label": "Take preorders",
+                  "outcomeText": "You sell out before the storm ends.",
+                  "effects": {
+                    "ringgit": 65,
+                    "needs": {
+                      "energy": -12
+                    }
+                  }
+                }
+              ]
+            },
+            {
+              "title": "The missing cat page",
+              "description": "Everyone wants Oyen in the zine. The printer closes in an hour.",
+              "tag": "neighbour",
+              "choices": [
+                {
+                  "label": "Draw Oyen by hand",
+                  "outcomeText": "Every copy has a different sleepy cat.",
+                  "effects": {
+                    "ringgit": 38,
+                    "skills": {
+                      "hustle": 16
+                    }
+                  }
+                },
+                {
+                  "label": "Invite neighbourhood sketches",
+                  "outcomeText": "The children fill a whole spread.",
+                  "effects": {
+                    "ringgit": 27,
+                    "needs": {
+                      "social": 20
+                    }
+                  }
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "title": "Last night at the market",
+          "description": "Your little stall has regulars now. Aina asks what to do with the final night’s takings.",
+          "tag": "neighbour",
+          "choices": [
+            {
+              "label": "Fund a community supper",
+              "outcomeText": "Everyone brings a stool. Even Pak Din stays past closing.",
+              "effects": {
+                "needs": {
+                  "social": 35
+                },
+                "relationships": {
+                  "aina": 15
+                },
+                "milestone": "Hosted a Taman supper"
+              }
+            },
+            {
+              "label": "Split the profit",
+              "outcomeText": "You head home with a share of the proceeds and a new business contact.",
+              "effects": {
+                "ringgit": 85,
+                "skills": {
+                  "hustle": 14
+                },
+                "milestone": "First gerai profit"
+              }
+            }
+          ]
+        }
+      ]
+    }
+  ],
   "calendar": [
     {
       "id": "pasar_malam",
@@ -35,7 +160,8 @@
       "theme": "cny",
       "description": "Red lanterns sway across the shoplots and lion dance drums echo through the Taman.",
       "bonusHint": "Angpau luck & festive community energy!"
-    }
+    },
+    {"id": "ramadan", "name": "Bazar Ramadan", "dayMod": 12, "dayRemainder": 3, "theme": "ramadan", "description": "Follow the lanterns for murtabak and kurma before buka puasa."}
   ],
   "events": [
     {
@@ -200,7 +326,27 @@
           }
         }
       ]
-    }
+    },
+    {"id": "taman_1", "title": "Last train home", "description": "The Kelana Jaya line is closing. A friend is still packing up the booth.", "tag": "neighbour", "choices": [{"label": "Split a ride home", "outcomeText": "You both reach home dry.", "effects": {"ringgit": -16, "needs": {"social": 14, "energy": 5}}}, {"label": "Wait and help pack", "outcomeText": "You learn the trick to folding a canopy.", "effects": {"needs": {"energy": -6}, "skills": {"hustle": 12}}}]},
+    {"id": "taman_2", "title": "The kuih order", "description": "Aina needs fifty extra kuih for a morning pickup. Your evening is free.", "tag": "neighbour", "choices": [{"label": "Buy banana leaves", "outcomeText": "The kitchen smells like pandan.", "effects": {"ringgit": -12, "needs": {"social": 15, "energy": 5}}}, {"label": "Fold the wrappers", "outcomeText": "All fifty parcels are ready before dawn.", "effects": {"needs": {"energy": -7}, "skills": {"cooking": 13}}}]},
+    {"id": "taman_3", "title": "A court short", "description": "A late withdrawal leaves Priya without a doubles partner.", "tag": "neighbour", "choices": [{"label": "Cover the empty slot", "outcomeText": "You save the booking and meet two regulars.", "effects": {"ringgit": -22, "needs": {"social": 16, "energy": 5}}}, {"label": "Offer to referee", "outcomeText": "Watching the kitchen line sharpens your footwork.", "effects": {"needs": {"energy": -8}, "skills": {"fitness": 14}}}]},
+    {"id": "taman_4", "title": "Under the awning", "description": "Rain traps three riders outside the kopitiam with their orders.", "tag": "weather", "choices": [{"label": "Order hot drinks", "outcomeText": "Warm cups change the mood at the table.", "effects": {"ringgit": -9, "needs": {"social": 17, "energy": 5}}}, {"label": "Organise the pickup queue", "outcomeText": "Nobody loses a bag in the rush.", "effects": {"needs": {"energy": -9}, "skills": {"hustle": 15}}}]},
+    {"id": "taman_5", "title": "Roti by torchlight", "description": "A power cut hits the mamak during the final. Everyone wants the score.", "tag": "neighbour", "choices": [{"label": "Buy a data pass", "outcomeText": "The table huddles around the tiny screen.", "effects": {"ringgit": -6, "needs": {"social": 18, "energy": 5}}}, {"label": "Start a score prediction game", "outcomeText": "Even the cook joins in between orders.", "effects": {"needs": {"energy": -10}, "skills": {"hustle": 16}}}]},
+    {"id": "taman_6", "title": "The open house tray", "description": "A neighbour returns a borrowed tray full of pineapple tarts. What goes back?", "tag": "festive", "choices": [{"label": "Pick up a fruit basket", "outcomeText": "The guavas are gone by teatime.", "effects": {"ringgit": -20, "needs": {"social": 19, "energy": 5}}}, {"label": "Make kaya from scratch", "outcomeText": "You learn just when to turn down the heat.", "effects": {"needs": {"energy": -11}, "skills": {"cooking": 17}}}]},
+    {"id": "taman_7", "title": "Kaki lima exhibition", "description": "Mei Ling wants to hang local sketches along the five-foot way.", "tag": "neighbour", "choices": [{"label": "Sponsor a print", "outcomeText": "Your favourite rain scene goes up first.", "effects": {"ringgit": -18, "needs": {"social": 20, "energy": 5}}}, {"label": "Write the captions", "outcomeText": "A passer-by asks for your contact.", "effects": {"needs": {"energy": -6}, "skills": {"hustle": 18}}}]},
+    {"id": "taman_8", "title": "Hill before breakfast", "description": "The running group adds a climb at Bukit Gasing. Your legs still ache.", "tag": "neighbour", "choices": [{"label": "Join them for breakfast", "outcomeText": "Kaya toast and trail stories hit the spot.", "effects": {"ringgit": -10, "needs": {"social": 21, "energy": 5}}}, {"label": "Take the gentle loop", "outcomeText": "You find a shady route for beginners.", "effects": {"needs": {"energy": -7}, "skills": {"fitness": 19}}}]},
+    {"id": "taman_9", "title": "The last durian", "description": "The fruit seller offers a deal on the last box, but the lift is packed.", "tag": "neighbour", "choices": [{"label": "Share it downstairs", "outcomeText": "The whole block has an opinion on the variety.", "effects": {"ringgit": -25, "needs": {"social": 22, "energy": 5}}}, {"label": "Turn leftovers into pengat", "outcomeText": "The coconut milk softens the bitterness.", "effects": {"needs": {"energy": -8}, "skills": {"cooking": 12}}}]},
+    {"id": "taman_10", "title": "The rain barrel", "description": "A thunderstorm has filled the garden barrel and flattened the herbs.", "tag": "weather", "choices": [{"label": "Buy new seedlings", "outcomeText": "The neighbours help rescue the pandan.", "effects": {"ringgit": -14, "needs": {"social": 14, "energy": 5}}}, {"label": "Replant the cuttings", "outcomeText": "You finish a muddy afternoon with stronger arms.", "effects": {"needs": {"energy": -9}, "skills": {"fitness": 13}}}]},
+    {"id": "taman_11", "title": "A spare table", "description": "The stationery shop offers one table at its weekend flea market.", "tag": "neighbour", "choices": [{"label": "Reserve the spot", "outcomeText": "You finally meet your online customers.", "effects": {"ringgit": -15, "needs": {"social": 15, "energy": 5}}}, {"label": "Help advertise instead", "outcomeText": "Your poster brings in a second row of vendors.", "effects": {"needs": {"energy": -10}, "skills": {"hustle": 14}}}]},
+    {"id": "taman_12", "title": "Lights along the lane", "description": "The last string of lights stops working before guests arrive.", "tag": "festive", "choices": [{"label": "Buy more lanterns", "outcomeText": "The lane glows all the way to the pondok.", "effects": {"ringgit": -19, "needs": {"social": 16, "energy": 5}}}, {"label": "Arrange the remaining lights", "outcomeText": "A shorter trail guides everyone to the food.", "effects": {"needs": {"energy": -11}, "skills": {"hustle": 15}}}]},
+    {"id": "taman_13", "title": "A new doubles team", "description": "Two beginners are hovering outside the court, unsure how to join.", "tag": "neighbour", "choices": [{"label": "Rent spare paddles", "outcomeText": "A new weekly group takes shape.", "effects": {"ringgit": -12, "needs": {"social": 17, "energy": 5}}}, {"label": "Run a footwork drill", "outcomeText": "Their first rally lasts twelve shots.", "effects": {"needs": {"energy": -6}, "skills": {"fitness": 16}}}]},
+    {"id": "taman_14", "title": "Pisang goreng queue", "description": "The queue stretches around the corner. A friend saved you a spot.", "tag": "neighbour", "choices": [{"label": "Buy a bag for the table", "outcomeText": "Everyone gets one while it is still crisp.", "effects": {"ringgit": -8, "needs": {"social": 18, "energy": 5}}}, {"label": "Try the air fryer at home", "outcomeText": "A pinch of salt makes the second batch sing.", "effects": {"needs": {"energy": -7}, "skills": {"cooking": 17}}}]},
+    {"id": "taman_15", "title": "Pasar pagi bargain", "description": "The fishmonger is closing early and has a crate of ikan kembung left.", "tag": "neighbour", "choices": [{"label": "Split the crate", "outcomeText": "Your neighbours promise lunch tomorrow.", "effects": {"ringgit": -18, "needs": {"social": 19, "energy": 5}}}, {"label": "Help clean the fish", "outcomeText": "The fishmonger teaches you a quick technique.", "effects": {"needs": {"energy": -8}, "skills": {"cooking": 18}}}]},
+    {"id": "taman_16", "title": "Lost at the bus stop", "description": "A newcomer has missed the feeder bus and cannot find the park.", "tag": "neighbour", "choices": [{"label": "Share a short ride", "outcomeText": "You swap favourite makan spots on the way.", "effects": {"ringgit": -7, "needs": {"social": 20, "energy": 5}}}, {"label": "Walk the route together", "outcomeText": "You discover a shortcut past the old flats.", "effects": {"needs": {"energy": -9}, "skills": {"fitness": 19}}}]},
+    {"id": "taman_17", "title": "Rain on wash day", "description": "The first drops hit the balcony with three loads still damp.", "tag": "weather", "choices": [{"label": "Use the dobi dryer", "outcomeText": "A neighbour shares a seat and some gossip.", "effects": {"ringgit": -8, "needs": {"social": 21, "energy": 5}}}, {"label": "Move the racks inside", "outcomeText": "The room is cramped but the sheets stay dry.", "effects": {"needs": {"energy": -10}, "skills": {"fitness": 12}}}]},
+    {"id": "taman_18", "title": "The reunion potluck", "description": "Everyone signed up for dessert. The group chat needs a savoury rescue.", "tag": "festive", "choices": [{"label": "Tapau a tray of noodles", "outcomeText": "The mee hoon disappears in minutes.", "effects": {"ringgit": -24, "needs": {"social": 22, "energy": 5}}}, {"label": "Cook nasi goreng kampung", "outcomeText": "Your crispy ikan bilis wins a second helping.", "effects": {"needs": {"energy": -11}, "skills": {"cooking": 13}}}]},
+    {"id": "taman_19", "title": "Neighbourhood portraits", "description": "The residents want a picture wall for the community hall opening.", "tag": "neighbour", "choices": [{"label": "Fund the photo paper", "outcomeText": "The children choose bright borders.", "effects": {"ringgit": -17, "needs": {"social": 14, "energy": 5}}}, {"label": "Design the layout", "outcomeText": "Three generations fit into one cheerful collage.", "effects": {"needs": {"energy": -6}, "skills": {"hustle": 14}}}]},
+    {"id": "taman_20", "title": "The last lap", "description": "The charity run is over but the water station is still full of crates.", "tag": "neighbour", "choices": [{"label": "Buy the crew breakfast", "outcomeText": "The volunteers toast a good morning with kopi.", "effects": {"ringgit": -16, "needs": {"social": 15, "energy": 5}}}, {"label": "Carry crates back", "outcomeText": "A final workout leaves the pavement clear.", "effects": {"needs": {"energy": -7}, "skills": {"fitness": 15}}}]}
   ],
   "fallbackDialogue": {
     "pak_din": [

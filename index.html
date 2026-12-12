@@ -2,7 +2,8 @@
 <html lang="en">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover, interactive-widget=resizes-content" />
+  <meta name="theme-color" content="#173a33" />
   <title>Kehidupan MY — 3D Malaysian Life Sim</title>
   <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%231d7a4c'/%3E%3Ccircle cx='32' cy='32' r='18' fill='%23f2b84b'/%3E%3C/svg%3E" />
   <link rel="stylesheet" href="./styles.css" />
@@ -16,16 +17,26 @@
   </script>
 </head>
 <body>
+  <div id="boot-status" role="status">Kehidupan MY · Loading the Taman…</div>
   <div id="app">
     <canvas id="scene-canvas" aria-label="Kehidupan MY 3D World"></canvas>
+
+    <nav class="room-tour" aria-label="Interior close-ups">
+      <button class="cam-btn" data-room="lounge">Lounge</button>
+      <button class="cam-btn" data-room="kitchen">Kitchen</button>
+      <button class="cam-btn" data-room="bath">Bath</button>
+      <button class="cam-btn" id="exit-tour">Done</button>
+    </nav>
 
     <!-- Floating Hover Tooltip -->
     <div id="hover-tooltip" class="hover-tooltip hidden"></div>
 
     <!-- Build Mode Banner -->
     <div id="build-banner" class="build-banner hidden">
-      <span id="build-banner-text">Click a green grid tile inside your home to place furniture.</span>
-      <button id="btn-cancel-build" class="btn-chip danger">Done Placing (Esc)</button>
+      <span id="build-banner-text"></span>
+      <button id="btn-rotate" class="btn-chip">Rotate (R)</button>
+      <button id="btn-place" class="btn-chip accent" disabled>Confirm</button>
+      <button id="btn-cancel-build" class="btn-chip">Cancel</button>
     </div>
 
     <!-- Top Status & Camera Bar -->
@@ -48,15 +59,23 @@
       <nav class="cam-pills" aria-label="Camera Shortcuts">
         <button class="cam-btn active" data-cam="overview">Overview</button>
         <button class="cam-btn" data-cam="home">Home</button>
+        <button class="cam-btn" id="interiors" title="Pause for a close-up room tour">Interiors</button>
         <button class="cam-btn" data-cam="mamak">Shoplots</button>
+        <button class="cam-btn" data-cam="market">Pasar Malam</button>
         <button class="cam-btn" data-cam="pickleball">Pickleball</button>
         <button class="cam-btn" data-cam="guardhouse">Guardhouse</button>
       </nav>
 
       <div class="top-actions">
+        <button class="btn-chip" id="guide">Playbook</button>
+        <button class="btn-chip" id="bills">Bil</button>
+        <div class="sound-controls">
+          <button id="btn-sound" class="btn-chip" aria-label="Mute">🔊</button>
+          <input id="volume" aria-label="Volume" type="range" min="0" max="100" />
+        </div>
         <button id="btn-open-creator" class="btn-chip" title="Customize Malaysian Avatar">Avatar</button>
-        <button id="btn-trigger-story" class="btn-chip accent" title="Generate Dynamic Malaysian Life Event">✨ Story Event</button>
-        <button id="btn-open-settings" class="btn-chip" title="Gemini API Key & Save Export/Import">⚙️ Settings</button>
+        <button id="btn-trigger-story" class="btn-chip accent" title="Generate Dynamic Malaysian Life Event">✨ Story<span class="wide-label"> Event</span></button>
+        <button id="btn-open-settings" class="btn-chip" title="Gemini API Key & Save Export/Import" aria-label="Settings">⚙️<span class="wide-label"> Settings</span></button>
       </div>
     </header>
 
@@ -75,13 +94,13 @@
     <!-- Bottom Sims-Style HUD -->
     <footer class="bottom-hud">
       <div class="hud-profile">
-        <div class="avatar-chip" id="hud-avatar-btn" title="Edit Character">
-          <div class="avatar-swatch" id="hud-avatar-swatch"></div>
+        <button class="avatar-chip" id="hud-avatar-btn" aria-label="Edit character" title="Edit Character">
+          <div class="avatar-swatch" id="hud-avatar-swatch" aria-hidden="true">✎</div>
           <div>
             <div class="avatar-name" id="hud-player-name">Aiman</div>
             <div class="home-tier-label" id="hud-home-tier">Tier 1 • Bilik Sewa</div>
           </div>
-        </div>
+        </button>
         <div class="wallet-speed">
           <div class="rm-balance" id="hud-ringgit">RM 500</div>
           <div class="speed-controls" role="group" aria-label="Simulation Speed">
@@ -91,23 +110,24 @@
             <button class="speed-btn" data-speed="4" title="4x Speed">4x</button>
           </div>
         </div>
+        <button class="toggle-vitals" aria-controls="vitals" aria-expanded="false" aria-label="Show needs and skills">⌃</button>
       </div>
 
-      <div class="hud-meters">
+      <div class="hud-meters" id="vitals">
         <div class="needs-grid" id="hud-needs"></div>
         <div class="skills-row" id="hud-skills"></div>
       </div>
 
       <div class="hud-dock">
-        <button class="dock-btn" data-drawer="build">🏠 Build & Upgrade</button>
-        <button class="dock-btn" data-drawer="careers">💼 Careers</button>
-        <button class="dock-btn" data-drawer="activities">🧋 Taman Rituals</button>
-        <button class="dock-btn" data-drawer="neighbours">💬 Neighbours & Log</button>
+        <button class="dock-btn" data-drawer="build"><span aria-hidden="true">🏠</span> Build<span class="wide-label"> &amp; Upgrade</span></button>
+        <button class="dock-btn" data-drawer="careers"><span aria-hidden="true">💼</span> Careers</button>
+        <button class="dock-btn" data-drawer="activities"><span aria-hidden="true">🧋</span> <span class="wide-label">Taman </span>Rituals</button>
+        <button class="dock-btn" data-drawer="neighbours"><span aria-hidden="true">💬</span> Neighbours<span class="wide-label"> &amp; Log</span></button>
       </div>
     </footer>
 
     <!-- Modal Overlay (Character Creator, Life Event Dilemma, Settings & Save) -->
-    <div id="modal-backdrop" class="modal-backdrop hidden" role="dialog" aria-modal="true">
+    <div id="modal-backdrop" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="modal-title">
       <div class="modal-card" id="modal-card">
         <div class="modal-header">
           <h2 id="modal-title">Modal</h2>
@@ -118,6 +138,10 @@
     </div>
   </div>
 
-  <script type="module" src="./src/main.js"></script>
+  <script type="module">
+    import('./src/main.js').catch(() => {
+      document.getElementById('boot-status').textContent = 'Could not load the game. Check your connection and reload.';
+    });
+  </script>
 </body>
 </html>

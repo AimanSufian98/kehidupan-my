@@ -8,6 +8,9 @@
  */
 
 import * as THREE from 'three';
+import { finish, softBox } from './finishes.js';
+import { annexDepth, dividerX, studio, dressHome, makeBed, makeSofa } from './interiors.js';
+import { footprint } from './sim_engine.js';
 
 export const HOME_ORIGIN = new THREE.Vector3(-9.5, 0, 10.5);
 export const CELL_SIZE = 1.45;
@@ -40,7 +43,6 @@ export class HomeBuilder {
     this.floorElevation = 0.14;
     this.gridWidth = 4;
     this.gridDepth = 4;
-    this.ceilingFanBlades = null;
     this.indoorLights = [];
     this.interactiveFurniture = [];
     this.floorHitMesh = null;
@@ -69,6 +71,35 @@ export class HomeBuilder {
     return { gx, gz };
   }
 
+  obstacles() {
+    const w = this.gridWidth * CELL_SIZE / 2, d = this.gridDepth * CELL_SIZE / 2;
+    const blocks = [[-w - 0.55, -d - 0.55, w + 0.35, -d + 0.25],
+      [-w - 0.55, -d, -w + 0.25, d + 0.35]];
+    if (this.currentTier === 1) {
+      blocks.shift();
+      const rear = -d - annexDepth;
+      blocks.push([-w-0.42,rear-0.48,w+0.3,rear+0.88],
+        [-w-0.4,rear,-w+1,-d-0.31], [dividerX-0.19,rear,dividerX+0.19,-d+0.07],
+        [dividerX,rear,w+0.27,rear+1.36], [w-0.84,rear,w+0.3,-d]);
+    }
+    if (this.currentTier === 3) blocks.push([-w - 0.45, d + 0.1, -0.3, d + 3.6]);
+    if (this.currentTier === 4) blocks.push([-w, d, w, d + 0.6], [w - 2.55, -d, w - 1.85, -d + 3.3]);
+    if (this.currentTier === 2) blocks.push([w, -d, w + 0.55, d + 1.7],
+      [-w - 0.55, d, -0.9, d + 1.7], [0.9, d + 1, w, d + 1.7]);
+    return blocks.map(([l, t, r, b]) => [l + HOME_ORIGIN.x, t + HOME_ORIGIN.z, r + HOME_ORIGIN.x, b + HOME_ORIGIN.z]);
+  }
+
+  heightAt({ x, z }) {
+    const dx = Math.abs(x - HOME_ORIGIN.x), dz = z - HOME_ORIGIN.z;
+    const edge = this.gridDepth * CELL_SIZE / 2;
+    if (this.currentTier === 1 && dx <= edge && dz < -edge && dz >= -edge-annexDepth) return this.floorElevation;
+    if (dx <= edge + 0.2 && Math.abs(dz) <= edge + 0.2) return this.floorElevation;
+    if (this.currentTier === 2 && dx <= edge && dz > edge) {
+      return THREE.MathUtils.clamp((edge + 2.6 - dz) * 1.05, 0, this.floorElevation);
+    }
+    return Math.abs(z) <= 3.1 ? 0.08 : 0;
+  }
+
   getHomeEntryWorldPosition() {
     return HOME_ORIGIN.clone().add(new THREE.Vector3(0, 0, (this.gridDepth * CELL_SIZE) / 2 + 1.8));
   }
@@ -80,9 +111,9 @@ export class HomeBuilder {
     this.gridDepth = tierDef.gridDepth;
     this.floorElevation = tierDef.tier === 2 ? 1.15 : tierDef.tier === 4 ? 0.45 : 0.18;
 
+    this.fixtures = {};
     this.clearGroup(this.structureGroup);
     this.clearGroup(this.gridOverlayGroup);
-    this.ceilingFanBlades = null;
     this.indoorLights = [];
 
     const totalW = this.gridWidth * CELL_SIZE;
@@ -97,6 +128,11 @@ export class HomeBuilder {
     } else {
       this.buildModernCondo(totalW, totalD);
     }
+
+    for (const fixture of tierDef.fixtures || []) {
+      this.fixtures[fixture.zone].userData = { interactType: 'fixture', label: fixture.label };
+    }
+    dressHome(this.structureGroup,tierDef.tier,totalW,totalD,this.floorElevation);
 
     // Invisible raycast plane matching exact floor elevation for snap-grid build mode
     this.floorHitMesh = new THREE.Mesh(
@@ -113,63 +149,12 @@ export class HomeBuilder {
   }
 
   buildBilikSewa(w, d) {
-    const wallH = 2.8;
-    const floor = new THREE.Mesh(new THREE.BoxGeometry(w + 0.4, 0.22, d + 0.4), stdMat('#CFC7B8', 0.72));
-    floor.position.y = 0.07;
+    const floor = new THREE.Mesh(new THREE.BoxGeometry(w+0.36,0.22,d), finish('parquet'));
+    floor.position.y = this.floorElevation-0.11;
     floor.receiveShadow = true;
     this.structureGroup.add(floor);
-
-    const wallMat = stdMat('#EFE9DC', 0.88);
-    const trimMat = stdMat('#DCD3C0', 0.82);
-
-    // Back & left cutaway walls
-    const backWall = new THREE.Mesh(new THREE.BoxGeometry(w + 0.4, wallH, 0.2), wallMat);
-    backWall.position.set(0, this.floorElevation + wallH / 2, -d / 2 - 0.1);
-    backWall.castShadow = true;
-    backWall.receiveShadow = true;
-
-    const leftWall = new THREE.Mesh(new THREE.BoxGeometry(0.2, wallH, d + 0.4), wallMat);
-    leftWall.position.set(-w / 2 - 0.1, this.floorElevation + wallH / 2, 0);
-    leftWall.castShadow = true;
-    leftWall.receiveShadow = true;
-
-    // Metal burglar-bar window grille on back wall
-    const winFrame = new THREE.Mesh(new THREE.BoxGeometry(1.7, 1.15, 0.24), trimMat);
-    winFrame.position.set(0.4, this.floorElevation + 1.65, -d / 2 - 0.1);
-    const winGlass = new THREE.Mesh(
-      new THREE.BoxGeometry(1.5, 0.95, 0.26),
-      new THREE.MeshStandardMaterial({ color: '#9CC8E2', roughness: 0.2, metalness: 0.2 })
-    );
-    winGlass.position.copy(winFrame.position);
-    this.structureGroup.add(backWall, leftWall, winFrame, winGlass);
-
-    const barMat = stdMat('#F7F7F5', 0.4, 0.6);
-    for (let i = -2; i <= 2; i++) {
-      const bar = new THREE.Mesh(new THREE.CylinderGeometry(0.015, 0.015, 1.0, 6), barMat);
-      bar.position.set(0.4 + i * 0.3, this.floorElevation + 1.65, -d / 2 + 0.03);
-      this.structureGroup.add(bar);
-    }
-
-    // Classic Malaysian 3-blade ceiling fan suspended on beam
-    const fanHub = new THREE.Group();
-    fanHub.position.set(0, this.floorElevation + 2.6, 0);
-    const rod = new THREE.Mesh(new THREE.CylinderGeometry(0.03, 0.03, 0.35, 8), barMat);
-    rod.position.y = 0.18;
-    fanHub.add(rod);
-    const blades = new THREE.Group();
-    for (let i = 0; i < 3; i++) {
-      const blade = new THREE.Mesh(new THREE.BoxGeometry(0.14, 0.02, 0.95), barMat);
-      blade.position.z = 0.45;
-      const holder = new THREE.Group();
-      holder.rotation.y = (i * Math.PI * 2) / 3;
-      holder.add(blade);
-      blades.add(holder);
-    }
-    fanHub.add(blades);
-    this.ceilingFanBlades = blades;
-    this.structureGroup.add(fanHub);
-
-    this.addIndoorLamp(0, this.floorElevation + 2.2, 0, '#FFE4B5', 1.2);
+    this.fixtures = studio(this.structureGroup,w,d,this.floorElevation);
+    this.addIndoorLamp(0, this.floorElevation + 2.2, -1, '#FFE1AA', 4.7);
   }
 
   buildRumahKampung(w, d) {
@@ -199,7 +184,7 @@ export class HomeBuilder {
     }
 
     // Elevated meranti deck + front serambi veranda
-    const mainDeck = new THREE.Mesh(new THREE.BoxGeometry(w + 0.5, 0.22, d + 0.5), timberMat);
+    const mainDeck = new THREE.Mesh(new THREE.BoxGeometry(w + 0.5, 0.22, d + 0.5), finish('parquet','#ba8965'));
     mainDeck.position.set(0, this.floorElevation - 0.11, 0);
     mainDeck.castShadow = true;
     mainDeck.receiveShadow = true;
@@ -250,7 +235,7 @@ export class HomeBuilder {
     const roofTileMat = stdMat('#9E4A32', 0.72);
     const gateMat = stdMat('#2F363D', 0.45, 0.65);
 
-    const floor = new THREE.Mesh(new THREE.BoxGeometry(w + 0.5, 0.24, d + 0.5), stdMat('#E3DDD3', 0.7));
+    const floor = new THREE.Mesh(new THREE.BoxGeometry(w + 0.5, 0.24, d + 0.5), finish('parquet','#f3ddc0'));
     floor.position.y = 0.06;
     floor.receiveShadow = true;
     this.structureGroup.add(floor);
@@ -282,7 +267,7 @@ export class HomeBuilder {
     pitchedRoof.castShadow = true;
 
     // Shaded tiled car porch + dark metal sliding autogate pillars + compact hatchback
-    const porch = new THREE.Mesh(new THREE.BoxGeometry(w + 0.5, 0.14, 3.2), stdMat('#B8AFA2', 0.82));
+    const porch = new THREE.Mesh(new THREE.BoxGeometry(w + 0.5, 0.14, 3.2), finish('nyonya'));
     porch.position.set(0, 0.05, d / 2 + 1.85);
     porch.receiveShadow = true;
 
@@ -322,7 +307,7 @@ export class HomeBuilder {
   buildModernCondo(w, d) {
     const alabasterMat = stdMat('#F7F5F0', 0.78);
     const oakMat = stdMat('#C99D6E', 0.68);
-    const floorMat = stdMat('#DEC9AD', 0.62);
+    const floorMat = finish('parquet','#f5ede1');
 
     // Elevated minimalist podium
     const podium = new THREE.Mesh(new THREE.BoxGeometry(w + 0.8, 0.46, d + 0.8), stdMat('#373D47', 0.75));
@@ -417,38 +402,45 @@ export class HomeBuilder {
 
   setBuildModeVisible(visible) {
     this.gridOverlayGroup.visible = visible;
+    if (this.fixtures.runner) this.fixtures.runner.visible = !visible;
     if (!visible) this.ghostGroup.visible = false;
   }
 
-  updateGhostPreview(catalogItem, gx, gz, isValid) {
-    if (!catalogItem) {
-      this.ghostGroup.visible = false;
-      return;
+  updateGhostPreview(item, gx, gz, valid, rot) {
+    const group = this.ghostGroup;
+    group.visible = !!item;
+    if (!item) return;
+    if (group.userData.id !== item.id) {
+      this.clearGroup(group);
+      const model = this.createFurnitureMesh(item);
+      model.traverse(obj => {
+        if (!obj.isMesh) return;
+        obj.castShadow = false;
+        Object.assign(obj.material, { transparent: true, opacity: 0.65, depthWrite: false });
+      });
+      const [w, d] = footprint(item);
+      const tile = new THREE.Mesh(
+        new THREE.BoxGeometry(w * CELL_SIZE - 0.06, 0.05, d * CELL_SIZE - 0.06),
+        new THREE.MeshBasicMaterial({ transparent: true, opacity: 0.72 })
+      );
+      tile.position.y = 0.04;
+      group.add(tile, model);
+      group.userData.id = item.id;
     }
-    this.clearGroup(this.ghostGroup);
-    const [w, d] = catalogItem.size || [1, 1];
-    const ghost = new THREE.Mesh(
-      new THREE.BoxGeometry(w * CELL_SIZE - 0.14, 0.85, d * CELL_SIZE - 0.14),
-      new THREE.MeshBasicMaterial({
-        color: isValid ? 0x35d07f : 0xff5a5f,
-        transparent: true,
-        opacity: 0.45
-      })
-    );
-    const pos = this.gridToLocal(gx, gz, w, d);
-    ghost.position.set(pos.x, pos.y + 0.44, pos.z);
-    this.ghostGroup.add(ghost);
-    this.ghostGroup.visible = true;
+    group.children[0].material.color.set(valid ? 0x35d07f : 0xff5a5f);
+    group.position.copy(this.gridToLocal(gx, gz, ...footprint(item, rot)));
+    group.rotation.y = rot * Math.PI / 2;
   }
 
   rebuildFurniture(placedItems) {
+    this.rotors = [];
     this.clearGroup(this.furnitureGroup);
     this.interactiveFurniture = [];
 
     for (const placed of placedItems) {
       const def = this.catalog.items.find((i) => i.id === placed.catalogId);
       if (!def) continue;
-      const [w, d] = def.size || [1, 1];
+      const [w, d] = footprint(def, placed.rot);
       const meshGroup = this.createFurnitureMesh(def);
       const pos = this.gridToLocal(placed.gx, placed.gz, w, d);
       meshGroup.position.copy(pos);
@@ -459,6 +451,8 @@ export class HomeBuilder {
         catalogId: def.id,
         label: `${def.name} — ${def.interaction?.label || 'Use'}`
       };
+      const rotor = meshGroup.getObjectByName('rotor');
+      if (rotor) this.rotors.push(rotor);
       this.furnitureGroup.add(meshGroup);
       this.interactiveFurniture.push(meshGroup);
     }
@@ -473,15 +467,7 @@ export class HomeBuilder {
 
     switch (def.meshType) {
       case 'bed': {
-        const frame = new THREE.Mesh(new THREE.BoxGeometry(1.18, 0.34, 2.45), m2);
-        frame.position.y = 0.17;
-        const mattress = new THREE.Mesh(new THREE.BoxGeometry(1.08, 0.24, 2.28), m1);
-        mattress.position.y = 0.44;
-        const pillow = new THREE.Mesh(new THREE.BoxGeometry(0.84, 0.16, 0.48), m3);
-        pillow.position.set(0, 0.62, -0.78);
-        const headboard = new THREE.Mesh(new THREE.BoxGeometry(1.2, 0.92, 0.12), m2);
-        headboard.position.set(0, 0.46, -1.2);
-        g.add(frame, mattress, pillow, headboard);
+        makeBed(g,p);
         break;
       }
       case 'rice_cooker': {
@@ -495,7 +481,7 @@ export class HomeBuilder {
         break;
       }
       case 'desk': {
-        const top = new THREE.Mesh(new THREE.BoxGeometry(2.45, 0.1, 1.05), m1);
+        const top = new THREE.Mesh(softBox(2.45, 0.1, 1.05, 0.035), finish('parquet'));
         top.position.y = 0.78;
         const legL = new THREE.Mesh(new THREE.BoxGeometry(0.1, 0.76, 0.92), m2);
         legL.position.set(-1.1, 0.38, 0);
@@ -526,10 +512,28 @@ export class HomeBuilder {
         base.position.y = 0.04;
         const pole = new THREE.Mesh(new THREE.CylinderGeometry(0.04, 0.05, 1.05, 8), m3);
         pole.position.y = 0.56;
-        const cage = new THREE.Mesh(new THREE.CylinderGeometry(0.28, 0.28, 0.12, 12), m2);
-        cage.rotation.x = Math.PI / 2;
-        cage.position.set(0, 1.12, 0.05);
-        g.add(base, pole, cage);
+        // The cutaway has no ceiling. Put the moving blades on the actual
+        // pedestal fan so the roof opening stays clear for taps and furniture.
+        const rim = new THREE.Mesh(new THREE.TorusGeometry(0.34,0.022,6,32),m1);
+        rim.position.set(0,1.18,0.03);
+        const motor = new THREE.Mesh(new THREE.CylinderGeometry(0.08,0.12,0.24,16),m1);
+        motor.rotation.x = Math.PI/2;
+        motor.position.set(0,1.18,-0.02);
+        const rotor = new THREE.Group();
+        rotor.name = 'rotor';
+        rotor.position.copy(rim.position);
+        const bars = new THREE.InstancedMesh(new THREE.BoxGeometry(0.012,0.66,0.012),m3,10);
+        bars.position.set(0,1.18,0.113);
+        for (let i=0;i<10;i++) bars.setMatrixAt(i,new THREE.Matrix4().makeRotationZ(Math.PI*i/10));
+        for (let i=0;i<3;i++) {
+          const blade = new THREE.Mesh(new THREE.SphereGeometry(1,10,6),m2);
+          blade.scale.set(0.084,0.151,0.018);
+          const a = i*2*Math.PI/3;
+          blade.position.set(-Math.sin(a)*0.174,Math.cos(a)*0.174,0);
+          blade.rotation.z = a+0.25;
+          rotor.add(blade);
+        }
+        g.add(base,pole,rim,motor,rotor,bars);
         break;
       }
       case 'gear_rack': {
@@ -582,15 +586,84 @@ export class HomeBuilder {
         break;
       }
       case 'sofa': {
-        const base = new THREE.Mesh(new THREE.BoxGeometry(2.4, 0.46, 0.98), m1);
-        base.position.y = 0.23;
-        const back = new THREE.Mesh(new THREE.BoxGeometry(2.4, 0.62, 0.24), m1);
-        back.position.set(0, 0.66, -0.37);
-        const pot = new THREE.Mesh(new THREE.CylinderGeometry(0.2, 0.16, 0.36, 10), m2);
-        pot.position.set(1.05, 0.18, 0.38);
-        const leaf = new THREE.Mesh(new THREE.DodecahedronGeometry(0.32, 0), m3);
-        leaf.position.set(1.05, 0.64, 0.38);
-        g.add(base, back, pot, leaf);
+        makeSofa(g,p);
+        break;
+      }
+      case 'mat':
+      case 'bistro':
+      case 'chair':
+      case 'plant':
+      case 'washer':
+      case 'cooler':
+      case 'rack':
+      case 'fryer': {
+        const block = (m, x, y, z, width, height, depth) => {
+          const piece = new THREE.Mesh(new THREE.BoxGeometry(width, height, depth), m);
+          piece.position.set(x, y, z);
+          g.add(piece);
+        };
+        const seat = (x, sign) => {
+          block(m1, x, 0.48, 0, 0.64, 0.13, 0.68);
+          block(m1, x, 0.92, -0.28, 0.64, 0.85, 0.12);
+          block(m3, x, 1.12, -0.21, 0.46, 0.14, 0.04);
+          for (const dx of [-0.23, 0.23]) for (const z of [-0.22, 0.22])
+            block(m2, x + dx, 0.22, z, 0.08, 0.44, 0.08);
+          if (sign) block(m2, x + sign * 0.3, 0.66, 0, 0.08, 0.32, 0.56);
+        };
+        if (def.meshType === 'chair') seat(0, 0);
+        if (def.meshType === 'bistro') {
+          seat(-0.91, -1);
+          seat(0.91, 1);
+          block(m2, 0, 0.4, 0, 0.13, 0.8, 0.13);
+          block(m1, 0, 0.81, 0, 1, 0.1, 1.1);
+          block(m3, 0, 0.98, 0, 0.18, 0.24, 0.18);
+        }
+        if (def.meshType === 'mat') {
+          block(finish('cloth'), 0, 0.04, 0, 1.2, 0.07, 2.15);
+          for (const sign of [-1, 1]) {
+            block(m3, 0, 0.08, sign * 0.91, 1.1, 0.02, 0.09);
+            block(m3, sign * 0.5, 0.08, 0, 0.05, 0.02, 1.86);
+            block(m2, 0, 0.08, sign * 0.68, 0.65, 0.02, 0.08);
+          }
+        }
+        if (def.meshType === 'plant') {
+          const pot = new THREE.Mesh(new THREE.CylinderGeometry(0.3,0.215,0.48,16),m1);
+          pot.position.y = 0.24;
+          g.add(pot);
+          for (let i = -2; i <= 2; i++) {
+            const leaf = new THREE.Mesh(new THREE.SphereGeometry(0.21,10,6), i % 2 ? m3 : stdMat('#49825B'));
+            leaf.scale.set(0.7, 2, 0.8);
+            leaf.position.set(i * 0.17, 0.82, i % 2 * 0.15);
+            leaf.rotation.z = -i * 0.35;
+            g.add(leaf);
+          }
+        }
+        if (def.meshType === 'rack') {
+          for (const x of [-0.53, 0.53]) block(m1, x, 0.8, 0, 0.07, 1.6, 0.52);
+          for (const y of [0.13, 0.65, 1.17]) {
+            block(m1, 0, y, 0, 1, 0.06, 0.46);
+            for (const x of [-0.29, 0, 0.29]) block(x ? m2 : m3, x, y + 0.18, 0, 0.2, 0.3, 0.2);
+          }
+        }
+        if (def.meshType === 'cooler') {
+          block(m2, 0, 0.8, 0, 0.88, 1.6, 0.46);
+          block(m1, 0, 1.31, 0.05, 1.04, 0.65, 0.56);
+          for (let i = 0; i < 4; i++) block(m2, 0, 1.08 + i * 0.07, 0.34, 0.81, 0.04, 0.04);
+          block(m3, 0.34, 1.52, 0.35, 0.12, 0.05, 0.03);
+        }
+        if (def.meshType === 'washer' || def.meshType === 'fryer') {
+          const fryer = def.meshType === 'fryer';
+          if (fryer) block(m3, 0, 0.35, 0, 1.1, 0.7, 0.8);
+          block(m1, 0, fryer ? 1 : 0.55, 0, fryer ? 0.65 : 1, fryer ? 0.6 : 1.1, 0.72);
+          if (fryer) block(m2, 0, 0.94, 0.4, 0.12, 0.32, 0.16);
+          else {
+            const door = new THREE.Mesh(new THREE.CylinderGeometry(0.34, 0.34, 0.08, 16), m2);
+            door.rotation.x = Math.PI / 2;
+            door.position.set(0, 0.49, 0.38);
+            g.add(door);
+          }
+          block(m3, 0.17, fryer ? 1.19 : 0.98, 0.37, 0.22, 0.09, 0.05);
+        }
         break;
       }
       default: {
@@ -610,15 +683,15 @@ export class HomeBuilder {
   }
 
   animate(deltaSec) {
-    if (this.ceilingFanBlades) {
-      this.ceilingFanBlades.rotation.y += deltaSec * 5.2;
-    }
+    for (const rotor of this.rotors) rotor.rotation.z -= deltaSec * 5.2;
   }
 
   clearGroup(group) {
-    while (group.children.length > 0) {
-      const child = group.children.pop();
-      group.remove(child);
-    }
+    group.traverse(obj => {
+      if (obj.isInstancedMesh) obj.dispose();
+      obj.geometry?.dispose();
+      obj.material?.dispose();
+    });
+    group.clear();
   }
 }

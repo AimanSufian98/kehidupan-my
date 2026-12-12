@@ -1,6 +1,6 @@
 # Malaysian Style Guide — Kehidupan MY
 
-> **Research Source Note:** Live interactive sign-in to `https://photos.google.com` is not supported inside this remote sandbox browser, and the connected Google Drive folder `Kehidupan MY/reference_photos` is currently empty. This baseline style guide synthesizes authentic Klang Valley / Petaling Jaya everyday Malaysian visual references (fashion, multicultural diversity, tropical lighting, and suburban architecture) strictly as original, stylized low-poly 3D presets and colour palettes. If reference photos are later added to `Kehidupan MY/reference_photos` (Drive) or uploaded in chat, this guide and `data/characters.json` can be tuned directly—still never copying raw photos, personal names, or identifiable likenesses into the codebase.
+The PJ street palette pairs a blue-grey skyline and amber pelita light with burgundy fabric and saffron trim. For the market crowd, contrast a charcoal overshirt (#354448) and dark tee with a festive merah set (#903746) and woven gold band (#DEA747). These are original, interchangeable wardrobe choices. Keep private references, names and individual likenesses out of the game.
 
 ---
 

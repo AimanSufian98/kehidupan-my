@@ -124,6 +124,13 @@ export function applyRelationshipDeltas(state, relDeltas = {}) {
   }
 }
 
+export function footprint(item, rot = 0) {
+  const [w, d] = item?.size || [1, 1];
+  return rot % 2 ? [d, w] : [w, d];
+}
+
+export const resaleValue = (item) => Math.round(item.cost * 0.7);
+
 export class SimEngine {
   constructor(state, registries) {
     this.state = state;
@@ -173,6 +180,7 @@ export class SimEngine {
     const prevDay = this.state.day;
     const prevWeather = this.state.weather;
 
+    let billed = false;
     const hours = deltaMinutes / 60;
     for (const key of NEED_KEYS) {
       this.state.needs[key] = clamp(
@@ -188,6 +196,18 @@ export class SimEngine {
       totalMinutes -= 1440;
       this.state.day += 1;
       dayRolled = true;
+      const bills = this.state.bills;
+      if (this.state.day >= bills.nextDay) {
+        const rates = this.weeklyRates;
+        bills.rent += rates.rent;
+        bills.tnb += rates.tnb;
+        bills.wifi += rates.wifi;
+        bills.nextDay += 7;
+        billed = true;
+      }
+      if (this.state.household.companion?.role === 'partner') {
+        applyNeedDeltas(this.state, { social: 12 });
+      }
       // Daily parcel delivery chance + monthly/weekly vibe
       if (this.state.day % 2 === 0 && this.state.pendingParcels < 3) {
         this.state.pendingParcels += 1;
@@ -199,10 +219,69 @@ export class SimEngine {
     return {
       dayRolled,
       prevDay,
+      billed,
       weatherChanged: prevWeather !== env.weather,
       weather: env.weather,
       seasonEvent: env.seasonEvent
     };
+  }
+
+  get weeklyRates() {
+    const fees = this.getHomeTierDef().weekly;
+    return { ...fees, rent: this.state.household.companion ? Math.ceil(fees.rent / 2) : fees.rent };
+  }
+
+  changeHousehold(role, npcId) {
+    const { household, homeTier, relationships } = this.state;
+    const rules = this.characters.household;
+    if (homeTier < rules.minTier) return { ok: false, reason: 'Upgrade to Rumah Teres first.' };
+    let message;
+    if (role === 'adopt') {
+      if (household.oyen || this.state.ringgit < rules.adoptionFee) {
+        return { ok: false, reason: household.oyen ? 'Oyen already lives here.' : 'Save up for adoption first.' };
+      }
+      household.oyen = true;
+      this.state.ringgit -= rules.adoptionFee;
+      message = 'Oyen moved in!';
+    } else if (role === 'leave' && household.companion) {
+      household.companion = null;
+      message = 'Back to living solo.';
+    } else {
+      const npc = this.characters.npcs.find(n => n.id === npcId);
+      if (!npc || !['partner', 'roommate'].includes(role) || household.companion ||
+          !(relationships[npcId] >= rules[role])) {
+        return { ok: false, reason: 'Check your household and friendship level.' };
+      }
+      household.companion = { npcId, role };
+      message = `${npc.name} moved in as your ${role}!`;
+    }
+    addMilestone(this.state, message, 'A new chapter at home.');
+    return { ok: true, message };
+  }
+
+  isUnlocked(item) {
+    return !item.unlock || this.state.household.unlocks.includes(item.unlock);
+  }
+
+  get billTotal() {
+    const { rent, tnb, wifi } = this.state.bills;
+    return rent + tnb + wifi;
+  }
+
+  payBills() {
+    const due = this.billTotal;
+    if (!due) return { ok: false, reason: 'All caught up!' };
+    if (this.state.ringgit < due) return { ok: false, reason: 'Insufficient RM. The balance carries forward.' };
+    this.state.ringgit -= due;
+    Object.assign(this.state.bills, { rent: 0, tnb: 0, wifi: 0 });
+    addMilestone(this.state, 'Bayar Bil', `Paid RM ${due} in household bills.`);
+    return { ok: true, message: `Paid RM ${due}. All caught up!` };
+  }
+
+  get condition() {
+    if (this.state.needs.energy < 15) return 'Exhausted';
+    if (this.state.needs.hunger < 15) return 'Hangry';
+    return '';
   }
 
   canWorkCareer(careerId) {
@@ -227,6 +306,7 @@ export class SimEngine {
     if (this.state.needs.energy < 15) {
       return { ok: false, reason: 'Too tired! Rest or grab a kopi/matcha first.' };
     }
+    if (this.condition) return { ok: false, reason: 'Too hungry. Try the free meal in Rituals.' };
     return { ok: true, job };
   }
 
@@ -267,6 +347,10 @@ export class SimEngine {
     const act = this.activities.activities.find((a) => a.id === activityId);
     if (!act) return { ok: false, reason: 'Activity not found.' };
 
+    if (act.season && act.season !== this.state.seasonEvent) return { ok: false, reason: 'Festival stall closed.' };
+    if (act.strenuous && this.condition) {
+      return { ok: false, reason: `${this.condition}. Rest or eat before sports.` };
+    }
     if (act.requiresParcel && this.state.pendingParcels <= 0) {
       return { ok: false, reason: 'No parcels waiting at the guardhouse right now.' };
     }
@@ -313,6 +397,8 @@ export class SimEngine {
     const tickInfo = this.tick(act.durationMin || 30);
 
     if (act.milestone) {
+      if (this.catalog.items.some(item => item.unlock === act.milestone) &&
+          !this.state.household.unlocks.includes(act.milestone)) this.state.household.unlocks.push(act.milestone);
       addMilestone(this.state, act.milestone, act.logText || '');
     }
 
@@ -357,27 +443,32 @@ export class SimEngine {
     };
   }
 
-  canPlaceItem(catalogId, gx, gz) {
+  canPlaceItem(catalogId, gx, gz, rot = 0, movingUid = null) {
+    if (![gx, gz, rot].every(Number.isInteger) || rot < 0 || rot > 3) {
+      return { ok: false, reason: 'Invalid tile or rotation.' };
+    }
     const item = this.catalog.items.find((i) => i.id === catalogId);
     if (!item) return { ok: false, reason: 'Catalog item not found.' };
 
     const tierDef = this.getHomeTierDef();
+    if (!this.isUnlocked(item)) return { ok: false, reason: `Visit ${item.unlock} to unlock.` };
     if (item.minTier > this.state.homeTier) {
       return { ok: false, reason: `Requires Home Tier ${item.minTier}.` };
     }
-    if (this.state.ringgit < item.cost) {
+    if (movingUid === null && this.state.ringgit < item.cost) {
       return { ok: false, reason: `Need RM ${item.cost} to buy ${item.name}.` };
     }
 
-    const [w, d] = item.size || [1, 1];
+    const [w, d] = footprint(item, rot);
     if (gx < 0 || gz < 0 || gx + w > tierDef.gridWidth || gz + d > tierDef.gridDepth) {
       return { ok: false, reason: 'Outside home floor grid.' };
     }
 
     // Check overlap with existing placed items
     for (const placed of this.state.placedItems) {
+      if (placed.uid === movingUid) continue;
       const def = this.catalog.items.find((i) => i.id === placed.catalogId);
-      const [pw, pd] = def?.size || [1, 1];
+      const [pw, pd] = footprint(def, placed.rot);
       const overlaps =
         gx < placed.gx + pw &&
         gx + w > placed.gx &&
@@ -392,7 +483,7 @@ export class SimEngine {
   }
 
   placeItem(catalogId, gx, gz, rot = 0) {
-    const check = this.canPlaceItem(catalogId, gx, gz);
+    const check = this.canPlaceItem(catalogId, gx, gz, rot);
     if (!check.ok) return check;
 
     const { item } = check;
@@ -413,6 +504,26 @@ export class SimEngine {
       item,
       message: `Placed ${item.name} (-RM ${item.cost}).`
     };
+  }
+
+  moveItem(uid, gx, gz, rot) {
+    const placed = this.state.placedItems.find(p => p.uid === uid);
+    if (!placed) return { ok: false, reason: 'Furniture not found.' };
+    rot ??= placed.rot ?? 0;
+    const check = this.canPlaceItem(placed.catalogId, gx, gz, rot, uid);
+    if (!check.ok) return check;
+    Object.assign(placed, { gx, gz, rot });
+    return { ok: true, placed, message: `Moved ${check.item.name}.` };
+  }
+
+  sellItem(uid) {
+    const index = this.state.placedItems.findIndex(p => p.uid === uid);
+    const item = this.catalog.items.find(i => i.id === this.state.placedItems[index]?.catalogId);
+    if (!item) return { ok: false, reason: 'Furniture not found.' };
+    const refund = resaleValue(item);
+    this.state.placedItems.splice(index, 1);
+    this.state.ringgit += refund;
+    return { ok: true, refund, message: `Sold ${item.name} for +RM ${refund}.` };
   }
 
   interactWithPlacedItem(uid) {
@@ -451,6 +562,17 @@ export class SimEngine {
     const choice = eventObj.choices[choiceIndex];
     if (!choice) return { ok: false, reason: 'Invalid choice index.' };
 
+    if (eventObj.arc) {
+      const { id, index } = eventObj.arc;
+      const arc = this.events.arcs.find(a => a.id === id);
+      const current = this.state.activeArcs[0];
+      if (!arc || index !== (current?.index || 0) || (current && (id !== current.id || current.nextDay > this.state.day))) {
+        return { ok: false, reason: 'Chapter unavailable.' };
+      }
+      const history = [...(current?.history || []), { day: this.state.day, choice: choice.label, outcome: choice.outcomeText }];
+      this.state.activeArcs = index + 1 === arc.chapters.length ? [] :
+        [{ id, index: index + 1, choiceIndex, nextDay: this.state.day + 1, history }];
+    }
     const eff = choice.effects || {};
     if (typeof eff.ringgit === 'number' && Number.isFinite(eff.ringgit)) {
       this.state.ringgit = Math.max(0, Math.round(this.state.ringgit + eff.ringgit));
