@@ -1,0 +1,117 @@
+{
+  "activities": [
+    {
+      "id": "tapau_nasi_lemak",
+      "label": "Tapau Nasi Lemak Ayam Berempah",
+      "shortLabel": "Nasi Lemak",
+      "hub": "mamak",
+      "costRinggit": 11,
+      "durationMin": 30,
+      "effects": {
+        "needs": { "hunger": 42, "energy": 8, "social": 10 },
+        "skillXp": { "cooking": 6 }
+      },
+      "logText": "Tapau'd fragrant Nasi Lemak with extra ikan bilis and sambal at the corner Mamak."
+    },
+    {
+      "id": "lepak_mamak",
+      "label": "Lepak Mamak & Teh Tarik",
+      "shortLabel": "Lepak Mamak",
+      "hub": "mamak",
+      "costRinggit": 8,
+      "durationMin": 45,
+      "effects": {
+        "needs": { "hunger": 18, "social": 32, "energy": 6 },
+        "relationships": { "hakim": 6, "pak_din": 4 }
+      },
+      "logText": "Pulled up a plastic stool at the corner Mamak for Teh Tarik and lively football banter."
+    },
+    {
+      "id": "kopitiam_breakfast",
+      "label": "Kaya Toast & Kopi O Kosong",
+      "shortLabel": "Kopitiam",
+      "hub": "kopitiam",
+      "costRinggit": 9,
+      "durationMin": 35,
+      "effects": {
+        "needs": { "hunger": 28, "energy": 18, "social": 16 },
+        "relationships": { "pak_din": 8 }
+      },
+      "logText": "Shared half-boiled eggs and crispy Hainanese kaya toast at the marble-top Kopitiam."
+    },
+    {
+      "id": "oat_matcha_run",
+      "label": "Less Sugar + Oat Milk Matcha Run",
+      "shortLabel": "Oat Matcha",
+      "hub": "matcha_bar",
+      "costRinggit": 16,
+      "durationMin": 30,
+      "effects": {
+        "needs": { "hunger": 14, "energy": 26, "social": 18 },
+        "skillXp": { "hustle": 8 },
+        "relationships": { "mei_ling": 8 }
+      },
+      "logText": "Ordered an iced Niko Neko matcha with oat milk, less sugar upstairs."
+    },
+    {
+      "id": "book_pickleball",
+      "label": "8 PM Indoor Pickleball Court",
+      "shortLabel": "8 PM Pickleball",
+      "hub": "pickleball",
+      "costRinggit": 22,
+      "durationMin": 60,
+      "preferredHourRange": [19, 22],
+      "effects": {
+        "needs": { "energy": -16, "hygiene": -16, "social": 34, "hunger": -10 },
+        "skillXp": { "fitness": 28 },
+        "relationships": { "mei_ling": 10, "priya": 8 }
+      },
+      "milestone": "Played an 8 PM Indoor Pickleball match",
+      "logText": "Dinked and smashed through a thrilling 8 PM doubles session under the court floodlights!"
+    },
+    {
+      "id": "weekend_5k_run",
+      "label": "Taman 5K / Marathon Training Run",
+      "shortLabel": "5K Run",
+      "hub": "taman_park",
+      "costRinggit": 0,
+      "durationMin": 50,
+      "weekendBonus": true,
+      "effects": {
+        "needs": { "energy": -18, "hygiene": -20, "hunger": -14, "social": 14 },
+        "skillXp": { "fitness": 32 },
+        "relationships": { "priya": 10 }
+      },
+      "milestone": "Completed a Taman 5K Training Run",
+      "logText": "Laced up and logged a sweaty 5K loop around the Taman park before the tropical heat peaked."
+    },
+    {
+      "id": "pickup_parcel",
+      "label": "Guardhouse Parcel Pickup",
+      "shortLabel": "Parcel Pickup",
+      "hub": "guardhouse",
+      "costRinggit": 0,
+      "durationMin": 15,
+      "requiresParcel": true,
+      "effects": {
+        "needs": { "social": 12, "energy": 10 },
+        "ringgit": 25,
+        "relationships": { "aina": 6 }
+      },
+      "logText": "Signed the logbook at the guardhouse pondok and picked up your Shopee/Lazada parcel (+RM 25 cashback voucher!)."
+    },
+    {
+      "id": "pet_taman_cat",
+      "label": "Pspsps & Feed Oyen the Taman Cat",
+      "shortLabel": "Pet Oyen",
+      "hub": "taman_park",
+      "costRinggit": 4,
+      "durationMin": 15,
+      "effects": {
+        "needs": { "social": 20, "energy": 8 },
+        "relationships": { "aina": 5 }
+      },
+      "logText": "Oyen purred loudly after devouring wet food by the five-foot way."
+    }
+  ]
+}

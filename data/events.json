@@ -1,0 +1,232 @@
+{
+  "calendar": [
+    {
+      "id": "pasar_malam",
+      "name": "Pasar Malam Night Market",
+      "dayMod": 3,
+      "dayRemainder": 0,
+      "theme": "pasar_malam",
+      "description": "Warm string bulbs glow down the Taman road! Apam balik, murtabak, and air balang stalls are open.",
+      "bonusHint": "Evening social & cooking XP boosted!"
+    },
+    {
+      "id": "hari_raya",
+      "name": "Hari Raya Aidilfitri Open House",
+      "dayMod": 12,
+      "dayRemainder": 4,
+      "theme": "hari_raya",
+      "description": "Pelita oil lamps shimmer along the walkways and neighbours invite you over for rendang & Kuih Raya.",
+      "bonusHint": "Festive social boost + Kuih Raya gift!"
+    },
+    {
+      "id": "deepavali",
+      "name": "Deepavali Festival of Lights",
+      "dayMod": 12,
+      "dayRemainder": 8,
+      "theme": "deepavali",
+      "description": "Vibrant kolam rice art adorns doorways while murukku and masala chai scent the warm air.",
+      "bonusHint": "Warm neighbourhood cheer & relationship bonus!"
+    },
+    {
+      "id": "cny",
+      "name": "Chinese New Year Prosperity",
+      "dayMod": 12,
+      "dayRemainder": 11,
+      "theme": "cny",
+      "description": "Red lanterns sway across the shoplots and lion dance drums echo through the Taman.",
+      "bonusHint": "Angpau luck & festive community energy!"
+    }
+  ],
+  "events": [
+    {
+      "id": "evt_monsoon_mamak",
+      "title": "4:00 PM Monsoon Trap at the Mamak",
+      "description": "A sudden Klang Valley downpour sheets across the shoplots. Pak Din waves you over under the green awning while a local café founder asks about your side hustle.",
+      "tag": "weather",
+      "choices": [
+        {
+          "label": "Belanja Teh Tarik & Network (-RM 18)",
+          "outcomeText": "Your warm generosity wins a freelance intro and big Taman respect!",
+          "effects": {
+            "ringgit": -18,
+            "needs": { "hunger": 15, "social": 24, "energy": -4 },
+            "skills": { "hustle": 22 },
+            "relationships": { "pak_din": 8 },
+            "milestone": "Networked through a 4 PM KL thunderstorm"
+          }
+        },
+        {
+          "label": "Tapau Roti Canai & Cozy Up Indoors (-RM 8)",
+          "outcomeText": "Crispy roti banjir while listening to rain drum on the roof.",
+          "effects": {
+            "ringgit": -8,
+            "needs": { "hunger": 28, "energy": 14, "hygiene": 4 }
+          }
+        }
+      ]
+    },
+    {
+      "id": "evt_pickleball_slot",
+      "title": "Last-Minute 8 PM Pickleball Slot!",
+      "description": "Mei Ling texts the Taman group chat: someone dropped out of tonight's indoor pickleball doubles court. Court share is RM 20.",
+      "tag": "lepak",
+      "choices": [
+        {
+          "label": "Chope the Slot & Play! (-RM 20)",
+          "outcomeText": "Epic rallies all night! Your footwork improved and the gang grabbed supper after.",
+          "effects": {
+            "ringgit": -20,
+            "needs": { "social": 30, "energy": -14, "hygiene": -12 },
+            "skills": { "fitness": 24 },
+            "relationships": { "mei_ling": 10, "priya": 6 },
+            "milestone": "Clutched a last-minute 8 PM Pickleball doubles match"
+          }
+        },
+        {
+          "label": "Skip & Practice Coding/Marketing at Home",
+          "outcomeText": "You saved RM 20 and polished your portfolio deck instead.",
+          "effects": {
+            "needs": { "energy": -6, "social": -4 },
+            "skills": { "hustle": 18 }
+          }
+        }
+      ]
+    },
+    {
+      "id": "evt_pasar_malam_stall",
+      "title": "Pasar Malam Apam Balik Craving",
+      "description": "The evening breeze carries sweet roasted peanut and butter scent from the Pasar Malam strip. A friendly uncle offers to teach you his crispy batter secret.",
+      "tag": "festive",
+      "choices": [
+        {
+          "label": "Buy Extra to Share with Neighbours (-RM 15)",
+          "outcomeText": "Everyone in the Taman raves about the warm apam balik!",
+          "effects": {
+            "ringgit": -15,
+            "needs": { "hunger": 24, "social": 22 },
+            "skills": { "cooking": 16 },
+            "relationships": { "aina": 8, "pak_din": 6 }
+          }
+        },
+        {
+          "label": "Help Flip Orders for Quick Cash (+RM 45)",
+          "outcomeText": "Sweaty work beside the hot griddle, but you earned RM 45 and culinary XP!",
+          "effects": {
+            "ringgit": 45,
+            "needs": { "energy": -14, "hygiene": -12, "hunger": 10 },
+            "skills": { "cooking": 22 }
+          }
+        }
+      ]
+    },
+    {
+      "id": "evt_raya_open_house",
+      "title": "Hari Raya Open House & Pelita Glow",
+      "description": "Aina's family lit rows of bamboo pelita lamps and invited the whole Taman for rendang tok, lemang, and homemade pineapple tarts.",
+      "tag": "festive",
+      "choices": [
+        {
+          "label": "Bring Kuih Raya Jar & Celebrate (-RM 25)",
+          "outcomeText": "Heartwarming salam-salam and endless rendang seconds!",
+          "effects": {
+            "ringgit": -25,
+            "needs": { "hunger": 36, "social": 35, "energy": 8 },
+            "relationships": { "aina": 12, "hakim": 8, "pak_din": 8 },
+            "milestone": "Celebrated Hari Raya Open House in the Taman"
+          }
+        },
+        {
+          "label": "Help Snap Festive Portraits (+RM 60)",
+          "outcomeText": "Neighbours love your photos and tip you generously while packing tapau boxes.",
+          "effects": {
+            "ringgit": 60,
+            "needs": { "hunger": 20, "social": 20, "energy": -10 },
+            "skills": { "hustle": 16 },
+            "relationships": { "aina": 8 }
+          }
+        }
+      ]
+    },
+    {
+      "id": "evt_matcha_collab",
+      "title": "Upstairs Matcha Bar Promo Video",
+      "description": "The specialty coffee & matcha bar above the kopitiam wants a punchy 15-second reel featuring their 'Less Sugar + Oat Milk' signature drink.",
+      "tag": "hustle",
+      "choices": [
+        {
+          "label": "Shoot & Edit the Reel (+RM 110)",
+          "outcomeText": "The video goes mini-viral in PJ! The owner pays RM 110 and throws in a free matcha.",
+          "effects": {
+            "ringgit": 110,
+            "needs": { "energy": -16, "hunger": 12, "social": 14 },
+            "skills": { "hustle": 26 },
+            "relationships": { "mei_ling": 10 },
+            "milestone": "Produced a viral PJ Matcha Bar reel"
+          }
+        },
+        {
+          "label": "Just Grab an Oat Matcha & Chill (-RM 16)",
+          "outcomeText": "Smooth ceremonial matcha resets your afternoon focus.",
+          "effects": {
+            "ringgit": -16,
+            "needs": { "energy": 22, "hunger": 10, "social": 10 }
+          }
+        }
+      ]
+    },
+    {
+      "id": "evt_oyen_guardhouse",
+      "title": "Oyen Adopted the Guardhouse Parcel Rack",
+      "description": "The neighbourhood ginger cat Oyen is snoozing right on top of your fragile parcel at the guardhouse pondok while Priya walks by after her 5K run.",
+      "tag": "neighbour",
+      "choices": [
+        {
+          "label": "Trade Cat Treats for Your Parcel (-RM 10)",
+          "outcomeText": "Oyen graciously relocates and Priya invites you to Saturday's 5K pace group!",
+          "effects": {
+            "ringgit": -10,
+            "needs": { "social": 22, "energy": 10 },
+            "skills": { "fitness": 10 },
+            "relationships": { "priya": 9, "aina": 6 }
+          }
+        },
+        {
+          "label": "Gently Scoop Oyen & Post Cute Photo (+RM 30)",
+          "outcomeText": "Your Taman group chat explodes with hearts—and a local pet shop sends a voucher!",
+          "effects": {
+            "ringgit": 30,
+            "needs": { "social": 18 },
+            "relationships": { "aina": 8 }
+          }
+        }
+      ]
+    }
+  ],
+  "fallbackDialogue": {
+    "pak_din": [
+      "Morning bos! Sudah makan nasi lemak? If rain comes at 4 PM, bring umbrella lah.",
+      "Wah, steady lah you! Keep saving Ringgit—from Bilik Sewa to Rumah Teres is all about consistent hustle.",
+      "Come sit at the marble table, Kopi O kaw is fresh today!"
+    ],
+    "mei_ling": [
+      "Eh! Just finished whisking oat milk matcha kurang manis upstairs. Still on for 8 PM pickleball tonight?",
+      "Love the vibe in this Taman—when the golden hour hits after 4 PM rain, confirm aesthetic!",
+      "Your hustle energy is inspiring lah. Let's collaborate on a cafe pop-up soon!"
+    ],
+    "priya": [
+      "Hey neighbour! Ready for a weekend 5K around the Taman? My pace is chill today, promise!",
+      "Side hustle tip: stack your Hustle skill early so freelance marketing gigs unlock faster.",
+      "Nothing beats post-run iced drinks before the afternoon thunderstorm rolls in!"
+    ],
+    "aina": [
+      "Assalamualaikum! Check the guardhouse rack—looks like a parcel arrived while Oyen was napping on it.",
+      "I'm testing a new Kuih Raya recipe this week, save room for pineapple tarts okay!",
+      "So cozy seeing the Taman lights turn on at dusk."
+    ],
+    "hakim": [
+      "Bro/Sis! Peak rain surge for Delivery Rider pays extra RM 35—wet baju a bit, but wallet happy!",
+      "Corner mamak roti canai banjir never misses, especially after a long shift.",
+      "Upgrade your home tier whenever you can—better rest means faster progress!"
+    ]
+  }
+}

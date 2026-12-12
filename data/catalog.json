@@ -1,0 +1,200 @@
+{
+  "homeTiers": [
+    {
+      "tier": 1,
+      "id": "bilik_sewa",
+      "name": "Bilik Sewa",
+      "subtitle": "Cozy Rented Taman Room",
+      "upgradeCost": 0,
+      "gridWidth": 4,
+      "gridDepth": 4,
+      "energyRecoveryBonus": 1.0,
+      "description": "Cream plastered room with ceiling fan, ceramic tiles, and metal window grille—every Klang Valley dream starts here."
+    },
+    {
+      "tier": 2,
+      "id": "rumah_kampung",
+      "name": "Rumah Kampung",
+      "subtitle": "Timber Stilt House & Serambi",
+      "upgradeCost": 1200,
+      "gridWidth": 5,
+      "gridDepth": 5,
+      "energyRecoveryBonus": 1.15,
+      "description": "Elevated meranti timber house on sturdy stilts with a breezy wooden porch, louvre windows, and banana trees."
+    },
+    {
+      "tier": 3,
+      "id": "rumah_teres",
+      "name": "Rumah Teres",
+      "subtitle": "2-Storey Klang Valley Link House",
+      "upgradeCost": 3200,
+      "gridWidth": 6,
+      "gridDepth": 6,
+      "energyRecoveryBonus": 1.3,
+      "description": "Classic 2-storey terracotta-roof terrace with dark metal autogate, shaded tiled car porch, and space for family gatherings."
+    },
+    {
+      "tier": 4,
+      "id": "modern_condo",
+      "name": "Modern Condo",
+      "subtitle": "Minimalist Wood Interior & Balcony",
+      "upgradeCost": 6800,
+      "gridWidth": 7,
+      "gridDepth": 7,
+      "energyRecoveryBonus": 1.5,
+      "description": "Oak-slat PJ/Mont Kiara sanctuary with glass-divided wet kitchen, lush balcony plants, and warm ambient cove lighting."
+    }
+  ],
+  "items": [
+    {
+      "id": "single_bed",
+      "name": "Tilam & Wooden Bed",
+      "category": "sleep",
+      "cost": 160,
+      "minTier": 1,
+      "size": [1, 2],
+      "meshType": "bed",
+      "palette": { "primary": "#4A6E82", "secondary": "#B6865B", "accent": "#F4EFE6" },
+      "interaction": {
+        "label": "Power Nap / Sleep",
+        "durationMin": 90,
+        "effects": { "needs": { "energy": 38, "hunger": -6 } }
+      }
+    },
+    {
+      "id": "rice_cooker_table",
+      "name": "Rice Cooker & Pantry",
+      "category": "kitchen",
+      "cost": 140,
+      "minTier": 1,
+      "size": [1, 1],
+      "meshType": "rice_cooker",
+      "palette": { "primary": "#EDEAE2", "secondary": "#C95A42", "accent": "#8D6748" },
+      "interaction": {
+        "label": "Cook Sambal Egg & Rice",
+        "durationMin": 45,
+        "effects": { "ringgit": -4, "needs": { "hunger": 34, "energy": -4 }, "skillXp": { "cooking": 18 } }
+      }
+    },
+    {
+      "id": "hustle_desk",
+      "name": "Hustle Laptop Desk",
+      "category": "hustle",
+      "cost": 260,
+      "minTier": 1,
+      "size": [2, 1],
+      "meshType": "desk",
+      "palette": { "primary": "#A97D56", "secondary": "#2E343D", "accent": "#5AC8FA" },
+      "interaction": {
+        "label": "Upskill Tech & Pitch",
+        "durationMin": 60,
+        "effects": { "needs": { "energy": -10, "hunger": -6 }, "skillXp": { "hustle": 22 } }
+      }
+    },
+    {
+      "id": "shower_caddy",
+      "name": "Hot Shower & Vanity",
+      "category": "hygiene",
+      "cost": 180,
+      "minTier": 1,
+      "size": [1, 1],
+      "meshType": "vanity",
+      "palette": { "primary": "#F2F0EA", "secondary": "#67A9B8", "accent": "#C5CDD4" },
+      "interaction": {
+        "label": "Mandi Segar (Refresh)",
+        "durationMin": 30,
+        "effects": { "needs": { "hygiene": 42, "energy": 6 } }
+      }
+    },
+    {
+      "id": "standing_fan",
+      "name": "KDK-Style Stand Fan",
+      "category": "decor",
+      "cost": 110,
+      "minTier": 1,
+      "size": [1, 1],
+      "meshType": "fan",
+      "palette": { "primary": "#EAEAE6", "secondary": "#3D738E", "accent": "#B7BEC4" },
+      "interaction": {
+        "label": "Cool Down from Heat",
+        "durationMin": 20,
+        "effects": { "needs": { "energy": 12, "hygiene": 8 } }
+      }
+    },
+    {
+      "id": "pickleball_rack",
+      "name": "Pickleball & Running Gear",
+      "category": "fitness",
+      "cost": 220,
+      "minTier": 1,
+      "size": [1, 1],
+      "meshType": "gear_rack",
+      "palette": { "primary": "#2A6E8C", "secondary": "#E0634F", "accent": "#F2C94C" },
+      "interaction": {
+        "label": "Home Stretching & Drills",
+        "durationMin": 40,
+        "effects": { "needs": { "energy": -8, "hygiene": -8 }, "skillXp": { "fitness": 20 } }
+      }
+    },
+    {
+      "id": "matcha_station",
+      "name": "Home Matcha & Oat Bar",
+      "category": "kitchen",
+      "cost": 380,
+      "minTier": 2,
+      "size": [2, 1],
+      "meshType": "matcha_bar",
+      "palette": { "primary": "#C79B6B", "secondary": "#6A9466", "accent": "#F4EFE6" },
+      "interaction": {
+        "label": "Whisk Oat Matcha (Kurang Manis)",
+        "durationMin": 25,
+        "effects": { "ringgit": -3, "needs": { "hunger": 18, "energy": 20, "social": 6 }, "skillXp": { "cooking": 16 } }
+      }
+    },
+    {
+      "id": "kopitiam_set",
+      "name": "Marble Lepak Table",
+      "category": "decor",
+      "cost": 320,
+      "minTier": 2,
+      "size": [2, 2],
+      "meshType": "marble_table",
+      "palette": { "primary": "#EAE4DA", "secondary": "#5C3D2E", "accent": "#B88C52" },
+      "interaction": {
+        "label": "Host Neighbour Tea",
+        "durationMin": 50,
+        "effects": { "needs": { "social": 30, "hunger": 10 }, "skillXp": { "cooking": 8 } }
+      }
+    },
+    {
+      "id": "pelita_lamps",
+      "name": "Festive Pelita & Kuih Set",
+      "category": "festive",
+      "cost": 150,
+      "minTier": 1,
+      "size": [1, 1],
+      "meshType": "pelita",
+      "palette": { "primary": "#B87A3D", "secondary": "#FFBE4F", "accent": "#1F6B4E" },
+      "interaction": {
+        "label": "Light Pelita & Enjoy Kuih Raya",
+        "durationMin": 30,
+        "effects": { "needs": { "social": 18, "hunger": 14, "energy": 10 } }
+      }
+    },
+    {
+      "id": "monstera_sofa",
+      "name": "Oak Sofa & Monstera",
+      "category": "decor",
+      "cost": 650,
+      "minTier": 3,
+      "size": [2, 1],
+      "meshType": "sofa",
+      "palette": { "primary": "#D8C9B4", "secondary": "#8C6343", "accent": "#437552" },
+      "interaction": {
+        "label": "Unwind in Living Room",
+        "durationMin": 45,
+        "effects": { "needs": { "energy": 28, "social": 12 } }
+      }
+    }
+  ]
+}

@@ -1,0 +1,8 @@
+.DS_Store
+Thumbs.db
+*.log
+reference_photos/*.jpg
+reference_photos/*.jpeg
+reference_photos/*.png
+reference_photos/*.webp
+reference_photos/*.heic

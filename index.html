@@ -1,0 +1,123 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Kehidupan MY — 3D Malaysian Life Sim</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%231d7a4c'/%3E%3Ccircle cx='32' cy='32' r='18' fill='%23f2b84b'/%3E%3C/svg%3E" />
+  <link rel="stylesheet" href="./styles.css" />
+  <script type="importmap">
+    {
+      "imports": {
+        "three": "https://unpkg.com/three@0.170.0/build/three.module.js",
+        "three/addons/": "https://unpkg.com/three@0.170.0/examples/jsm/"
+      }
+    }
+  </script>
+</head>
+<body>
+  <div id="app">
+    <canvas id="scene-canvas" aria-label="Kehidupan MY 3D World"></canvas>
+
+    <!-- Floating Hover Tooltip -->
+    <div id="hover-tooltip" class="hover-tooltip hidden"></div>
+
+    <!-- Build Mode Banner -->
+    <div id="build-banner" class="build-banner hidden">
+      <span id="build-banner-text">Click a green grid tile inside your home to place furniture.</span>
+      <button id="btn-cancel-build" class="btn-chip danger">Done Placing (Esc)</button>
+    </div>
+
+    <!-- Top Status & Camera Bar -->
+    <header class="top-bar">
+      <div class="brand-cluster">
+        <div class="brand-badge">
+          <span class="brand-dot"></span>
+          <strong>Kehidupan MY</strong>
+        </div>
+        <div class="time-pill" id="time-pill">
+          <span id="hud-day">Day 1 (Mon)</span>
+          <span class="sep">•</span>
+          <span id="hud-clock">8:00 AM</span>
+          <span class="sep">•</span>
+          <span id="hud-weather">☀️ Sunny</span>
+        </div>
+        <div class="festival-pill hidden" id="hud-festival"></div>
+      </div>
+
+      <nav class="cam-pills" aria-label="Camera Shortcuts">
+        <button class="cam-btn active" data-cam="overview">Overview</button>
+        <button class="cam-btn" data-cam="home">Home</button>
+        <button class="cam-btn" data-cam="mamak">Shoplots</button>
+        <button class="cam-btn" data-cam="pickleball">Pickleball</button>
+        <button class="cam-btn" data-cam="guardhouse">Guardhouse</button>
+      </nav>
+
+      <div class="top-actions">
+        <button id="btn-open-creator" class="btn-chip" title="Customize Malaysian Avatar">Avatar</button>
+        <button id="btn-trigger-story" class="btn-chip accent" title="Generate Dynamic Malaysian Life Event">✨ Story Event</button>
+        <button id="btn-open-settings" class="btn-chip" title="Gemini API Key & Save Export/Import">⚙️ Settings</button>
+      </div>
+    </header>
+
+    <!-- Toast Notifications -->
+    <div id="toast-stack" class="toast-stack" aria-live="polite"></div>
+
+    <!-- Contextual Side Drawer (Build/Buy, Careers, Rituals, Neighbours & Life Log) -->
+    <aside id="side-drawer" class="side-drawer hidden" aria-label="Game Panel">
+      <div class="drawer-header">
+        <h2 id="drawer-title">Panel</h2>
+        <button id="btn-close-drawer" class="icon-btn" aria-label="Close panel">✕</button>
+      </div>
+      <div id="drawer-body" class="drawer-body"></div>
+    </aside>
+
+    <!-- Bottom Sims-Style HUD -->
+    <footer class="bottom-hud">
+      <div class="hud-profile">
+        <div class="avatar-chip" id="hud-avatar-btn" title="Edit Character">
+          <div class="avatar-swatch" id="hud-avatar-swatch"></div>
+          <div>
+            <div class="avatar-name" id="hud-player-name">Aiman</div>
+            <div class="home-tier-label" id="hud-home-tier">Tier 1 • Bilik Sewa</div>
+          </div>
+        </div>
+        <div class="wallet-speed">
+          <div class="rm-balance" id="hud-ringgit">RM 500</div>
+          <div class="speed-controls" role="group" aria-label="Simulation Speed">
+            <button class="speed-btn" data-speed="0" title="Pause">⏸</button>
+            <button class="speed-btn active" data-speed="1" title="1x Speed">1x</button>
+            <button class="speed-btn" data-speed="2" title="2x Speed">2x</button>
+            <button class="speed-btn" data-speed="4" title="4x Speed">4x</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="hud-meters">
+        <div class="needs-grid" id="hud-needs"></div>
+        <div class="skills-row" id="hud-skills"></div>
+      </div>
+
+      <div class="hud-dock">
+        <button class="dock-btn" data-drawer="build">🏠 Build & Upgrade</button>
+        <button class="dock-btn" data-drawer="careers">💼 Careers</button>
+        <button class="dock-btn" data-drawer="activities">🧋 Taman Rituals</button>
+        <button class="dock-btn" data-drawer="neighbours">💬 Neighbours & Log</button>
+      </div>
+    </footer>
+
+    <!-- Modal Overlay (Character Creator, Life Event Dilemma, Settings & Save) -->
+    <div id="modal-backdrop" class="modal-backdrop hidden" role="dialog" aria-modal="true">
+      <div class="modal-card" id="modal-card">
+        <div class="modal-header">
+          <h2 id="modal-title">Modal</h2>
+          <button id="btn-close-modal" class="icon-btn" aria-label="Close modal">✕</button>
+        </div>
+        <div id="modal-body" class="modal-body"></div>
+      </div>
+    </div>
+  </div>
+
+  <script type="module" src="./src/main.js"></script>
+</body>
+</html>

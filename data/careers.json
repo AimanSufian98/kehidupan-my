@@ -1,0 +1,66 @@
+{
+  "careers": [
+    {
+      "id": "delivery_rider",
+      "title": "Delivery Rider",
+      "subtitle": "Grab/Foodpanda Peak Shift across PJ & Subang",
+      "payRinggit": 95,
+      "durationMin": 120,
+      "reqSkill": null,
+      "reqLevel": 1,
+      "locationHub": "guardhouse",
+      "rainBonusRinggit": 35,
+      "effects": {
+        "needs": { "hunger": -16, "energy": -20, "hygiene": -18, "social": 6 },
+        "skillXp": { "fitness": 14, "hustle": 12 }
+      }
+    },
+    {
+      "id": "barista",
+      "title": "Upstairs Matcha & Coffee Barista",
+      "subtitle": "Dial espresso shots & oat milk matcha pours",
+      "payRinggit": 135,
+      "durationMin": 150,
+      "reqSkill": "cooking",
+      "reqLevel": 2,
+      "locationHub": "matcha_bar",
+      "rainBonusRinggit": 15,
+      "effects": {
+        "needs": { "hunger": -10, "energy": -18, "hygiene": -10, "social": 16 },
+        "skillXp": { "cooking": 22, "hustle": 10 }
+      }
+    },
+    {
+      "id": "freelance_marketer",
+      "title": "Freelance Digital Marketer",
+      "subtitle": "Launch KL café campaigns & performance decks",
+      "payRinggit": 240,
+      "durationMin": 180,
+      "reqSkill": "hustle",
+      "reqLevel": 3,
+      "locationHub": "home",
+      "rainBonusRinggit": 0,
+      "effects": {
+        "needs": { "hunger": -14, "energy": -22, "hygiene": -6, "social": 8 },
+        "skillXp": { "hustle": 28 }
+      }
+    },
+    {
+      "id": "kopitiam_owner",
+      "title": "Kopitiam & Roastery Owner",
+      "subtitle": "Run the busiest corner marble-table spot in the Taman",
+      "payRinggit": 420,
+      "durationMin": 210,
+      "reqSkill": "cooking",
+      "reqLevel": 4,
+      "secondaryReqSkill": "hustle",
+      "secondaryReqLevel": 4,
+      "locationHub": "kopitiam",
+      "rainBonusRinggit": 40,
+      "effects": {
+        "needs": { "hunger": -8, "energy": -24, "hygiene": -12, "social": 24 },
+        "skillXp": { "cooking": 20, "hustle": 24 }
+      }
+    }
+  ]
+}
