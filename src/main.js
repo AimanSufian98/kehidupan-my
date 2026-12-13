@@ -66,15 +66,15 @@ async function boot() {
   renderer.toneMappingExposure = 1.06;
 
   const scene = new THREE.Scene();
-  const camera = new THREE.PerspectiveCamera(44, window.innerWidth / window.innerHeight, 0.2, 160);
+  const camera = new THREE.PerspectiveCamera(44, window.innerWidth / window.innerHeight, 0.2, 420);
   camera.position.copy(WORLD_HUBS.overview.cam);
 
   const controls = new OrbitControls(camera, renderer.domElement);
   controls.enableDamping = true;
   controls.dampingFactor = 0.07;
-  controls.maxPolarAngle = Math.PI / 2.15;
-  controls.minDistance = 7;
-  controls.maxDistance = 54;
+  controls.maxPolarAngle = Math.PI / 2.02;
+  controls.minDistance = 4.2;
+  controls.maxDistance = 82;
   controls.target.copy(WORLD_HUBS.overview.target);
 
   // Build 3D World & Dynamic Home
@@ -89,6 +89,7 @@ async function boot() {
     const prevPos = playerMesh ? playerMesh.position.clone() : homeBuilder.getHomeEntryWorldPosition();
     if (playerMesh) {
       scene.remove(playerMesh);
+      playerMesh.userData.faceCtrl?.dispose();
       playerMesh.traverse(obj => { obj.geometry?.dispose(); obj.material?.dispose(); });
     }
     if (!playerMesh && homeBuilder.currentTier === 1) prevPos.copy(HOME_ORIGIN).add(new THREE.Vector3(0.7,0,0.52));
@@ -117,7 +118,7 @@ async function boot() {
     npcMeshes.push({ def: npc, mesh, bubble });
   }
 
-  // Reuse one small canvas and render only when an outfit changes.
+  // Reuse one small canvas and render only when an outfit/face changes.
   let portrait;
   async function previewAvatar(appearance, container) {
     if (!portrait) {
@@ -126,15 +127,18 @@ async function boot() {
       portrait.domElement.setAttribute('aria-label', 'Current character appearance');
     }
     const stage = new THREE.Scene();
-    const lens = new THREE.OrthographicCamera(-0.83, 0.83, 1.06, -1.06, 0.1, 12);
-    lens.position.set(1.15, 1.28, 4);
-    lens.lookAt(0, 0.91, 0);
-    const key = new THREE.DirectionalLight(0xfff0d4, 2.1);
-    key.position.set(2.5, 4, 3);
+    const lens = new THREE.OrthographicCamera(-0.62, 0.62, 0.79, -0.79, 0.1, 12);
+    lens.position.set(0.65, 1.38, 3.6);
+    lens.lookAt(0, 1.15, 0);
+    const key = new THREE.DirectionalLight(0xfff0d4, 2.2);
+    key.position.set(2.2, 3.6, 3.5);
+    const rim = new THREE.DirectionalLight(0xffc987, 0.75);
+    rim.position.set(-2.4, 2.2, -2.5);
     const model = buildCharacterMesh(appearance, characters, {});
-    stage.add(new THREE.HemisphereLight(0xfff9ea, 0xeed5c1, 1.7), key, model);
+    stage.add(new THREE.HemisphereLight(0xfff9ea, 0xeed5c1, 1.65), key, rim, model);
     container.append(portrait.domElement);
     portrait.render(stage, lens);
+    model.userData.faceCtrl?.dispose();
     model.traverse(obj => { obj.geometry?.dispose(); obj.material?.dispose(); });
   }
 
@@ -142,9 +146,11 @@ async function boot() {
   let camAnim = null;
   let focused = 'home';
   let room = null;
+  let streetFollow = false;
   function focusCamera(hubKey) {
     document.querySelectorAll('.cam-btn').forEach(b => b.classList.toggle('active', b.dataset.cam === hubKey));
     focused = hubKey;
+    streetFollow = hubKey === 'street';
     const selected = document.querySelector('.cam-btn.active');
     selected?.scrollIntoView({ block: 'nearest', inline: 'nearest' });
     const preset = WORLD_HUBS[hubKey] || WORLD_HUBS.overview;
@@ -153,6 +159,11 @@ async function boot() {
       targetGoal: preset.target.clone(),
       alpha: 0
     };
+    if (hubKey === 'street' && playerMesh) {
+      const p = playerMesh.position;
+      camAnim.camGoal.set(p.x, p.y + 3.1, p.z + 7.2);
+      camAnim.targetGoal.set(p.x - 1.5, p.y + 4.4, p.z - 26);
+    }
     if (hubKey === 'home') {
       const tier = homeBuilder.currentTier;
       const extension = tier === 1 ? annexDepth : 0;
@@ -287,7 +298,10 @@ async function boot() {
         }
       }
     }
-    animateCharacterMesh(playerMesh, elapsed, path.length > 0 && speed > 0, arrived && action?.pose);
+    const needs = engine.state.needs;
+    const playerMood =
+      needs.energy < 30 ? 'tired' : needs.hunger < 30 ? 'hungry' : needs.social > 75 ? 'happy' : 'neutral';
+    animateCharacterMesh(playerMesh, elapsed, path.length > 0 && speed > 0, arrived && action?.pose, playerMood);
 
     const occupied = {};
     for (const [i, npc] of npcMeshes.entries()) {
@@ -606,6 +620,7 @@ async function boot() {
 
     if (pointerDownPos && Math.hypot(e.clientX - pointerDownPos.x, e.clientY - pointerDownPos.y) > 7) {
       pointerDownPos = null;
+      streetFollow = false;
     }
     if (room || e.pointerType === 'touch' || e.buttons) return;
     if (build) {
@@ -781,6 +796,12 @@ async function boot() {
       if (camera.position.distanceTo(camAnim.camGoal) < 0.15) {
         camAnim = null;
       }
+    } else if (streetFollow && !room && !build && playerMesh) {
+      const p = playerMesh.position;
+      const desiredCam = new THREE.Vector3(p.x, p.y + 3.0, p.z + 7.2);
+      const desiredTarget = new THREE.Vector3(p.x - 1.2, p.y + 4.3, p.z - 26);
+      camera.position.lerp(desiredCam, Math.min(1, delta * 3.2));
+      controls.target.lerp(desiredTarget, Math.min(1, delta * 3.2));
     }
     controls.update();
 

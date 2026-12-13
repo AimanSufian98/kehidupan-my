@@ -26,6 +26,8 @@ export function createDefaultState() {
       hairStyle: 'tapered_fade',
       hairColor: '#1D1B1A',
       glasses: 'none',
+      faceStyle: 'kl_warm_oval',
+      facialHair: 'none',
       outfit: 'pj_casual_sage'
     },
     needs: {

@@ -39,6 +39,19 @@
     { "id": "acetate_black", "label": "Matte Black", "frameHex": "#1F2227", "lensHex": "#D9EAF5" },
     { "id": "tinted_shades", "label": "UV Shades", "frameHex": "#2C2520", "lensHex": "#3A2D24" }
   ],
+  "facePresets": [
+    { "id": "kl_warm_oval", "label": "KL Warm", "eyeShape": "almond", "browWeight": 1.0, "lipTone": "#A85E54", "blush": 0.14, "ageLines": false },
+    { "id": "malay_soft_smile", "label": "Soft Radiant", "eyeShape": "warm", "browWeight": 0.85, "lipTone": "#B86066", "blush": 0.24, "ageLines": false },
+    { "id": "east_asian_sleek", "label": "Urban Chic", "eyeShape": "sleek", "browWeight": 0.8, "lipTone": "#B56A68", "blush": 0.2, "ageLines": false },
+    { "id": "south_asian_bright", "label": "Bright Expressive", "eyeShape": "deep", "browWeight": 1.15, "lipTone": "#9C4E4F", "blush": 0.18, "ageLines": false },
+    { "id": "uncle_wise", "label": "Taman Veteran", "eyeShape": "warm", "browWeight": 1.25, "lipTone": "#8F574D", "blush": 0.08, "ageLines": true }
+  ],
+  "facialHair": [
+    { "id": "none", "label": "Clean" },
+    { "id": "neat_stubble", "label": "Stubble" },
+    { "id": "uncle_moustache", "label": "Moustache" },
+    { "id": "goatee", "label": "Goatee" }
+  ],
   "outfits": [
     {
       "id": "pasar_overshirt",
@@ -175,6 +188,8 @@
         "hairStyle": "songkok_kopiah",
         "hairColor": "#EFECE6",
         "glasses": "wire_round",
+        "faceStyle": "uncle_wise",
+        "facialHair": "uncle_moustache",
         "outfit": "smart_casual_linen"
       }
     },
@@ -191,6 +206,8 @@
         "hairStyle": "layered_bob",
         "hairColor": "#2A1F1B",
         "glasses": "wire_round",
+        "faceStyle": "east_asian_sleek",
+        "facialHair": "none",
         "outfit": "pj_casual_sage"
       }
     },
@@ -207,6 +224,8 @@
         "hairStyle": "high_ponytail",
         "hairColor": "#1D1B1A",
         "glasses": "none",
+        "faceStyle": "south_asian_bright",
+        "facialHair": "none",
         "outfit": "sport_marathon"
       }
     },
@@ -223,6 +242,8 @@
         "hairStyle": "tudung_shawl",
         "hairColor": "#C98C8E",
         "glasses": "acetate_black",
+        "faceStyle": "malay_soft_smile",
+        "facialHair": "none",
         "outfit": "modest_casual_mocha"
       }
     },
@@ -239,6 +260,8 @@
         "hairStyle": "tapered_fade",
         "hairColor": "#1D1B1A",
         "glasses": "none",
+        "faceStyle": "kl_warm_oval",
+        "facialHair": "neat_stubble",
         "outfit": "pasar_overshirt"
       }
     }

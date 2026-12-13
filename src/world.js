@@ -13,6 +13,7 @@
 import * as THREE from 'three';
 import { shopfront } from './interiors.js';
 import { finish } from './finishes.js';
+import { KLSkyline } from './kl_skyline.js';
 
 function mat(hex, roughness = 0.84, metalness = 0.05) {
   return new THREE.MeshStandardMaterial({
@@ -69,7 +70,9 @@ export const WORLD_HUBS = {
   pickleball: { pos: new THREE.Vector3(12.0, 0, -3.5), cam: new THREE.Vector3(24, 14, 7), target: new THREE.Vector3(12.5, 1.5, -10) },
   guardhouse: { pos: new THREE.Vector3(9, 0, 5.5), cam: new THREE.Vector3(0, 10, 11), target: new THREE.Vector3(10.5, 0.5, 7.5) },
   taman_park: { pos: new THREE.Vector3(2.8, 0, 11.2), cam: new THREE.Vector3(14, 15, 25), target: new THREE.Vector3(3, 1, 11) },
-  overview: { pos: new THREE.Vector3(0, 0, 0), cam: new THREE.Vector3(0, 29, 38), target: new THREE.Vector3(0, 1, 0) }
+  skyline: { pos: new THREE.Vector3(0, 0, 12), cam: new THREE.Vector3(6, 23, 56), target: new THREE.Vector3(-10, 26, -72) },
+  street: { pos: new THREE.Vector3(-8, 0, 3), cam: new THREE.Vector3(-8, 3.2, 11), target: new THREE.Vector3(-8, 4.5, -24) },
+  overview: { pos: new THREE.Vector3(0, 0, 0), cam: new THREE.Vector3(0, 26, 40), target: new THREE.Vector3(0, 2, -6) }
 };
 
 export class TamanWorld {
@@ -97,6 +100,7 @@ export class TamanWorld {
     this.lightningTimer = 0;
 
     this.setupLighting();
+    this.skyline = new KLSkyline(scene);
     this.buildTerrainAndRoads();
     this.buildPerimeter();
     this.buildShoplotStrip();
@@ -127,14 +131,15 @@ export class TamanWorld {
     this.sunLight.shadow.bias = -0.0005;
     this.scene.add(this.sunLight);
 
-    this.scene.fog = new THREE.Fog(0xd8eefc, 38, 92);
+    // Wide atmospheric fog so the KL concrete jungle skyscrapers frame the horizon clearly
+    this.scene.fog = new THREE.Fog(0xd8eefc, 74, 245);
     this.scene.background = new THREE.Color(0x9bd0f5);
   }
 
   buildTerrainAndRoads() {
-    // Ground lawn
-    const grass = new THREE.Mesh(new THREE.PlaneGeometry(190, 190), mat('#6E9D5C', 0.94));
-    grass.material.map = grain(30, 30);
+    // Ground lawn for the Taman enclave (surrounded by KL concrete urban floor in KLSkyline)
+    const grass = new THREE.Mesh(new THREE.PlaneGeometry(74, 74), mat('#6E9D5C', 0.94));
+    grass.material.map = grain(14, 14);
     grass.rotation.x = -Math.PI / 2;
     grass.receiveShadow = true;
     grass.userData.isWalkableGround = true;
@@ -144,18 +149,18 @@ export class TamanWorld {
     // Main East-West Taman asphalt road + North-South feeder road
     this.roadMaterial = mat('#3A3F47', 0.86, 0.08);
     this.roadMaterial.map = grain(6, 2);
-    const mainRoad = new THREE.Mesh(new THREE.BoxGeometry(58, 0.08, 6.2), this.roadMaterial);
+    const mainRoad = new THREE.Mesh(new THREE.BoxGeometry(74, 0.08, 6.2), this.roadMaterial);
     mainRoad.position.set(0, 0.03, 0);
     mainRoad.receiveShadow = true;
 
-    const sideRoad = new THREE.Mesh(new THREE.BoxGeometry(5.2, 0.08, 24), this.roadMaterial);
-    sideRoad.position.set(2.5, 0.025, 12);
+    const sideRoad = new THREE.Mesh(new THREE.BoxGeometry(5.2, 0.08, 28), this.roadMaterial);
+    sideRoad.position.set(2.5, 0.025, 14);
     sideRoad.receiveShadow = true;
     this.worldGroup.add(mainRoad, sideRoad);
 
     // Crisp white road dashes
     const dashMat = mat('#EFECE6', 0.8);
-    for (let x = -24; x <= 24; x += 3.2) {
+    for (let x = -28; x <= 28; x += 3.2) {
       const dash = new THREE.Mesh(new THREE.BoxGeometry(1.6, 0.02, 0.16), dashMat);
       dash.position.set(x, 0.075, 0);
       this.worldGroup.add(dash);
@@ -164,7 +169,7 @@ export class TamanWorld {
     // Iconic Malaysian yellow-and-black kerb blocks along the shoplot road edge
     const yellowMat = mat('#E6B830', 0.78);
     const blackMat = mat('#22252A', 0.82);
-    for (let i = -18; i <= 18; i++) {
+    for (let i = -20; i <= 20; i++) {
       const kerb = new THREE.Mesh(new THREE.BoxGeometry(1.2, 0.18, 0.28), i % 2 === 0 ? yellowMat : blackMat);
       kerb.position.set(i * 1.25, 0.09, -3.25);
       kerb.receiveShadow = true;
@@ -196,21 +201,8 @@ export class TamanWorld {
           box(side * 26, 0.5, x, 0.22, 1, 2, concrete);
           leaves.push([side * 27, 0.8, x, 1.3, 1.5, 1.7, '#508351']);
         }
-        // Layered apartment blocks receding into haze.
-        const height = 4 + (i * i * 7 % 11);
-        box(i * 4, height / 2, side * (40 + i % 4), 3.6, height, 4, '#7d929a');
-        box(i * 4, height, side * (40 + i % 4), 2, 1.2, 2, '#657981');
-        box(side * 42, height / 2, i * 4, 4, height, 3.6, '#84989d');
       }
     }
-    for (const x of [-13, -9]) {
-      for (let j = 0; j < 5; j++) {
-        const width = 3.2 - j * 0.55;
-        box(x, 8 + j * 2, -32, width, 16 - 2 * j, width, '#617c89');
-      }
-      box(x, 21, -32, 0.14, 5, 0.14, '#516575');
-    }
-    box(-11, 12, -32, 4, 0.55, 0.7, '#637985');
     for (const x of [-13, 15]) {
       box(x, 0.02, 3.28, 20, 0.04, 0.36, steel);
       for (let j = -39; j <= 39; j++) box(x + j / 4, 0.065, 3.28, 0.09, 0.04, 0.4, concrete);
@@ -882,6 +874,9 @@ export class TamanWorld {
     }
     if (homeBuilder) {
       homeBuilder.setNightLightingFactor(nightFactor);
+    }
+    if (this.skyline) {
+      this.skyline.update(weather, nightFactor, deltaSec, elapsedSec);
     }
 
     // Animate slanted 4 PM monsoon rain drops
