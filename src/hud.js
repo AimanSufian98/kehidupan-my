@@ -566,6 +566,32 @@ export class HudController {
           </div>
         </div>
 
+        ${Array.isArray(chars.facePresets) ? `
+        <div class="field-group">
+          <div class="field-label">Face Features (Animated)</div>
+          <div class="pill-grid">
+            ${chars.facePresets
+              .map(
+                (fp) => `<button class="option-pill ${(draft.faceStyle || 'kl_warm_oval') === fp.id ? 'active' : ''}"
+                  data-cc-face="${fp.id}">${fp.label}</button>`
+              )
+              .join('')}
+          </div>
+        </div>` : ''}
+
+        ${Array.isArray(chars.facialHair) ? `
+        <div class="field-group">
+          <div class="field-label">Facial Hair</div>
+          <div class="pill-grid">
+            ${chars.facialHair
+              .map(
+                (fh) => `<button class="option-pill ${(draft.facialHair || 'none') === fh.id ? 'active' : ''}"
+                  data-cc-fhair="${fh.id}">${fh.label}</button>`
+              )
+              .join('')}
+          </div>
+        </div>` : ''}
+
         <div class="field-group">
           <div class="field-label">Hairstyle / Tudung / Headwear</div>
           <div class="pill-grid">
@@ -628,6 +654,18 @@ export class HudController {
       this.el.modalBody.querySelectorAll('[data-cc-skin]').forEach((b) =>
         b.addEventListener('click', () => {
           draft.skinTone = b.dataset.ccSkin;
+          renderBody();
+        })
+      );
+      this.el.modalBody.querySelectorAll('[data-cc-face]').forEach((b) =>
+        b.addEventListener('click', () => {
+          draft.faceStyle = b.dataset.ccFace;
+          renderBody();
+        })
+      );
+      this.el.modalBody.querySelectorAll('[data-cc-fhair]').forEach((b) =>
+        b.addEventListener('click', () => {
+          draft.facialHair = b.dataset.ccFhair;
           renderBody();
         })
       );

@@ -592,3 +592,29 @@ test('The playbook opening route and Bilik Sewa reserve balance', async () => {
   assert.equal(state.ringgit,609);
   assert.equal(state.ringgit-Object.values(sim.weeklyRates).reduce((a,b)=>a+b),469);
 });
+
+test('V3 face presets and facial hair load cleanly and stay backward-compatible with V1/V2 saves', async () => {
+  const data = await loadRegistries();
+  assert.ok(Array.isArray(data.characters.facePresets) && data.characters.facePresets.length >= 5);
+  assert.ok(Array.isArray(data.characters.facialHair) && data.characters.facialHair.length >= 4);
+
+  const faceIds = new Set(data.characters.facePresets.map((f) => f.id));
+  const fhairIds = new Set(data.characters.facialHair.map((f) => f.id));
+  for (const npc of data.characters.npcs) {
+    assert.ok(faceIds.has(npc.appearance.faceStyle), `${npc.name} has valid faceStyle`);
+    assert.ok(fhairIds.has(npc.appearance.facialHair), `${npc.name} has valid facialHair`);
+  }
+
+  // Older save without faceStyle/facialHair receives clean V3 defaults
+  const migrated = migrateSave({ schemaVersion: 1, day: 2, ringgit: 600, avatar: { name: 'Aiman' } });
+  assert.equal(migrated.avatar.faceStyle, 'kl_warm_oval');
+  assert.equal(migrated.avatar.facialHair, 'none');
+
+  // Custom V3 face choice survives export/import round-trip
+  migrated.avatar.faceStyle = 'south_asian_bright';
+  migrated.avatar.facialHair = 'goatee';
+  const roundTripped = importSaveJson(exportSaveJson(migrated));
+  assert.equal(roundTripped.avatar.faceStyle, 'south_asian_bright');
+  assert.equal(roundTripped.avatar.facialHair, 'goatee');
+});
+
